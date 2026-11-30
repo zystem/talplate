@@ -1,0 +1,22 @@
+# Every node.
+machine:
+  install:
+    disk: /dev/sda
+    image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:{{ .Vars.talos }}
+  network:
+    hostname: {{ .Node.Name }}
+    interfaces:
+      - deviceSelector:
+          hardwareAddr: "{{ .Vars.mac }}"
+        addresses: ["{{ .Node.Address }}/24"]
+        routes:
+          - network: 0.0.0.0/0
+            gateway: {{ .Vars.gateway }}
+    nameservers: ["{{ .Vars.gateway }}"]
+  nodeLabels:
+    example.com/cluster: "{{ .ClusterName }}"
+  sysctls:
+    vm.max_map_count: "262144"
+{{- if eq .Node.Role "worker" }}
+    user.max_user_namespaces: "11255"
+{{- end }}

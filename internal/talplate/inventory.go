@@ -17,6 +17,10 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// oldestMinor is the oldest supported Talos 1.x: the releases from 1.6 on take
+// every talosctl command and flag that talplate uses.
+const oldestMinor = 6
+
 const (
 	RoleControlPlane = "controlplane"
 	RoleWorker       = "worker"
@@ -179,8 +183,8 @@ func (inv *Inventory) check() error {
 		} else {
 			major, _ := strconv.Atoi(m[1])
 			minor, _ := strconv.Atoi(m[2])
-			if major < 1 || (major == 1 && minor < 14) {
-				add("talosVersion %s is not supported: talplate needs v1.14 or later", v)
+			if major < 1 || (major == 1 && minor < oldestMinor) {
+				add("talosVersion %s is not supported: talplate needs v1.%d or later", v, oldestMinor)
 			}
 		}
 	}

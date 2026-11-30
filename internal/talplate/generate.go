@@ -12,6 +12,27 @@ import (
 	"strings"
 )
 
+// missingSecrets says what to do without a secrets bundle. For an existing
+// cluster a new bundle is the wrong answer, so it is named last.
+func missingSecrets(path string) error {
+	var found []string
+	for _, pattern := range []string{"*secret*.yaml", "*secret*.yml"} {
+		// An error of Glob only means a pattern that cannot match here.
+		matches, _ := filepath.Glob(filepath.Join(filepath.Dir(path), pattern))
+		for _, m := range matches {
+			found = append(found, filepath.Base(m))
+		}
+	}
+	var seen string
+	if len(found) > 0 {
+		seen = " (next to it: " + strings.Join(found, ", ") + ")"
+	}
+	return fmt.Errorf("%s does not exist%s\n"+
+		"  existing cluster: set secretsFile to its secrets bundle,\n"+
+		"    or take the secrets from a control plane config: talplate gensecret -from <file>\n"+
+		"  new cluster only: talplate gensecret", path, seen)
+}
+
 // DefaultOutDir is where the configs go, relative to the inventory.
 const DefaultOutDir = "clusterconfig"
 
@@ -90,7 +111,7 @@ func Generate(ctx context.Context, inv *Inventory, outDir string, log io.Writer)
 	}
 	secretsPath := inv.Resolve(inv.SecretsFile)
 	if _, err := os.Stat(secretsPath); errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("%s does not exist; run \"talplate gensecret\" (for a new cluster, or with -from for an existing one)", secretsPath)
+		return missingSecrets(secretsPath)
 	}
 	if err := inv.checkTalosctl(ctx, log); err != nil {
 		return err
@@ -199,7 +220,11 @@ func Generate(ctx context.Context, inv *Inventory, outDir string, log io.Writer)
 	if err := writeState(outDir, sum); err != nil {
 		return err
 	}
-	return inv.warnStale(outDir, names, log)
+	if err := inv.warnStale(outDir, names, log); err != nil {
+		return err
+	}
+	// Last, so that it is not lost above the list of files.
+	return inv.warnClear(secretsPath, log)
 }
 
 // buildNode renders the patches of a node, applies them to the base config of

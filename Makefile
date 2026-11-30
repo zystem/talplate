@@ -1,4 +1,4 @@
-# TALOSCTL is a talosctl binary, v1.14 or later. The tests also need sops and
+# TALOSCTL is a talosctl binary, v1.6 or later. The tests also need sops and
 # age-keygen. GOTESTFLAGS are added to "go test", for example -race.
 TALOSCTL ?=
 GOTESTFLAGS ?=

@@ -18,8 +18,8 @@ It ends with one line for each result file in `build/`:
 The first run downloads `gotestsum`. Add `GOTESTFLAGS=-race` for the race
 detector.
 
-CI (`.github/workflows/ci.yml`) runs the same on Linux with `talosctl` v1.14.0,
-v1.14.2 and v1.14.7. A new `talosctl` version there needs the SHA-256 of its
+CI (`.github/workflows/ci.yml`) runs the same on Linux with a release of each
+minor from 1.6 to 1.14. A new `talosctl` version there needs the SHA-256 of its
 `talosctl-linux-amd64` from the release page.
 
  A new inventory key, flag or message needs

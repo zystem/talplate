@@ -121,6 +121,20 @@ func (inv *Inventory) readMaybeSops(ctx context.Context, path string) ([]byte, e
 	return out, nil
 }
 
+// warnClear advises to encrypt a secrets bundle that is not encrypted. talplate
+// knows an encrypted file by its content, so the name may stay.
+func (inv *Inventory) warnClear(path string, log io.Writer) error {
+	data, err := os.ReadFile(path)
+	if err != nil || isSops(data) {
+		return err
+	}
+	file := quote(inv.display(path))
+	fmt.Fprintf(log, "warning: %s is not encrypted and holds all keys of the cluster; encrypt it with sops:\n"+
+		"  sops --encrypt --age <your age public key> --in-place %s\n"+
+		"  (without --age when a .sops.yaml has a rule for the file)\n", inv.display(path), file)
+	return nil
+}
+
 // GenSecret creates the secrets bundle. It never overwrites one. If the file
 // name contains ".sops." the bundle is encrypted with sops before it gets its
 // final name. fromControlPlane takes the secrets of an existing cluster.
@@ -169,7 +183,7 @@ func GenSecret(ctx context.Context, inv *Inventory, fromControlPlane string, log
 		how = "encrypted with sops"
 	}
 	fmt.Fprintf(log, "wrote %s (%s)\n", inv.display(target), how)
-	return nil
+	return inv.warnClear(target, log)
 }
 
 // display shortens a path for messages.

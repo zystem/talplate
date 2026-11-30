@@ -1,0 +1,29 @@
+# The demo for Talos 1.6 to 1.13: the old fields in one document. For 1.14 and
+# later see ../demo.
+schemaVersion: 1
+clusterName: demo
+vars:
+  - network: "192.0.2"                  # one place for the network
+    gateway: "{{ .Vars.network }}.1"
+    vip: "{{ .Vars.network }}.250"
+    talos: v1.13.12                     # one place for the Talos version
+endpoint: https://{{ .Vars.vip }}:6443  # Kubernetes API
+talosVersion: {{ .Vars.talos }}         # must be the version of talosctl
+kubernetesVersion: v1.31.0
+secretsFile: secrets.yaml
+patches:
+  - patches/all.yaml
+roles:
+  controlplane:
+    patches: [patches/cp.yaml]
+  worker:
+    patches: [patches/w.yaml]
+nodes:
+  - name: cp-1
+    address: {{ .Vars.network }}.91
+    role: controlplane
+    vars: {mac: "bc:24:11:00:00:91"}
+  - name: w-1
+    address: {{ .Vars.network }}.94
+    role: worker
+    vars: {mac: "bc:24:11:00:00:94"}

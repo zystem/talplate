@@ -1,0 +1,17 @@
+# Control planes only.
+machine:
+  network:
+    interfaces:
+      - deviceSelector:
+          hardwareAddr: "{{ .Vars.mac }}"
+        vip:
+          ip: {{ .Vars.vip }}
+cluster:
+  etcd:
+    advertisedSubnets: ["{{ .Vars.network }}.0/24"]
+{{- if hasKey .Docs "HostnameConfig" }}
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+$patch: delete
+{{- end }}

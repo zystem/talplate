@@ -5,7 +5,7 @@
 **Does a new Talos release need a new talplate?** No, unless `talosctl` changes the
 commands talplate calls.
 
-**Talos 1.13?** No. Use talhelper.
+**Which Talos releases?** 1.6 and later: see [releases](reference.md#releases).
 
 **Is the node name the hostname?** Only if a patch sets `HostnameConfig` from
 `.Node.Name`, as the demo does.
