@@ -23,6 +23,30 @@ jobs:
       matrix:
         # The SHA-256 of talosctl-linux-amd64 of each release.
         include:
+          - talos: v1.6.0
+            sha256: 3682def031e9b89e4fe4437b8b7cc9f383781f4c3173be9416cd65bc6e1333e7
+            flags: ""
+          - talos: v1.7.6
+            sha256: a40e3dfe0437bdd4192e62c94d049c691ff1d0380b95338dbdbed5b8b0700ff6
+            flags: ""
+          - talos: v1.8.4
+            sha256: 7189408732ce918db13b6082e3dda9f2747e7e4a7da23d3642c8f352fc4b2072
+            flags: ""
+          - talos: v1.9.6
+            sha256: 1c7f4bacd1bfe42c6580a0a66fd93f7e135c06f515b5131ec7f799a2c014ab4a
+            flags: ""
+          - talos: v1.10.6
+            sha256: c5685d525ab7d31e8aa01e9c64e20afbc65d5daa2c5bd427ec7ba65cf982fa00
+            flags: ""
+          - talos: v1.11.6
+            sha256: a248ef5c5f9cab08013281e6e14d8d8862e7363515e58e2fba8c94ca05c5cf34
+            flags: ""
+          - talos: v1.12.12
+            sha256: 3a3ad9fe02df94f8bcfe85a9d982991fbf510a2167fb0e5d1b2c149d6541090e
+            flags: ""
+          - talos: v1.13.12
+            sha256: 4ce4218764c24d6a6bd561097199b60ed8619db073792fce5b7cfce7fa8d12fc
+            flags: ""
           - talos: v1.14.0
             sha256: 2c147c4a99d124c95bd5c190fe054e0b3c93495f2243fd652ebd423adb8377c7
             flags: ""
@@ -31,7 +55,7 @@ jobs:
             flags: ""
           - talos: v1.14.7
             sha256: 823deb86e20d79f08d000b266e63e4bffc772ee80364ce405bad5659bcacfb18
-            flags: -race
+            flags: "-race"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

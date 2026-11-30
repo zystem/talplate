@@ -1,0 +1,13 @@
+# Workers only.
+machine:
+  kernel:
+    modules:
+      - name: drbd
+        parameters: [usermode_helper=disabled]
+{{- if hasKey .Docs "HostnameConfig" }}
+---
+# Talos 1.12 and 1.13 have a hostname document; the hostname is set above.
+apiVersion: v1alpha1
+kind: HostnameConfig
+$patch: delete
+{{- end }}

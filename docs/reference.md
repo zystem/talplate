@@ -4,10 +4,30 @@
 
 | Part | Supported |
 |---|---|
-| Talos and `talosctl` | v1.14 and later; tests run locally with v1.14.2 and v1.14.7. `talosctl` must be exactly `talosVersion`. |
+| Talos and `talosctl` | v1.6 and later, see [releases](#releases). `talosctl` must be exactly `talosVersion`. |
 | `sops` | needed only for encrypted files; tested with 3.7.3 |
 | Go (to build) | 1.24 |
 | Operating system | tested on Linux only |
+
+## Releases
+
+talplate calls `talosctl` the same way for every release; what differs is the
+config format, which your patches must follow:
+
+| Release | Format | Patches |
+|---|---|---|
+| 1.6 – 1.11 | one `v1alpha1` document | old fields (`machine.*`, `cluster.*`); [examples/demo-v1alpha1](../examples/demo-v1alpha1) |
+| 1.12 – 1.13 | the same, plus a `HostnameConfig` document | old fields; to set `machine.network.hostname`, delete that document (`$patch: delete`) |
+| 1.14 and later | many documents | [migrate](migrate.md); [examples/demo](../examples/demo) |
+
+Why 1.6: `gen secrets` exists since 1.2, but `gensecret -from` needs its
+`--from-controlplane-config`, which came with 1.6 (Talos sources). 1.5 and older
+are refused.
+
+Tests on 2026-12-01, linux/amd64: all pass with 1.6.0, 1.7.6, 1.8.4, 1.9.6, 1.10.6,
+1.11.6, 1.12.12, 1.13.12, 1.14.2 and 1.14.7. JSON patches are refused for every
+release, also where `talosctl` would take them. Nothing older than 1.14 was
+applied to a node.
 
 ## Commands
 

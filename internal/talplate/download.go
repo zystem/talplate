@@ -131,7 +131,8 @@ func checksum(ctx context.Context, url, name string) (string, error) {
 	defer body.Close()
 	lines := bufio.NewScanner(io.LimitReader(body, 1<<20))
 	for lines.Scan() {
-		if f := strings.Fields(lines.Text()); len(f) == 2 && f[1] == name && len(f[0]) == 2*sha256.Size {
+		// Releases up to 1.7 name the files with their build directory.
+		if f := strings.Fields(lines.Text()); len(f) == 2 && strings.TrimPrefix(f[1], "_out/") == name && len(f[0]) == 2*sha256.Size {
 			return f[0], nil
 		}
 	}

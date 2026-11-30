@@ -21,7 +21,7 @@ func lines(t *testing.T, path string) []string {
 func TestErrorsHideSecrets(t *testing.T) {
 	const secret = "SuperSecret123"
 	for name, c := range map[string]struct{ vars, patch, want string }{
-		"misspelled key": {"", "apiVersion: v1alpha1\nkind: RegistryAuthConfig\nname: r\nusername: u\npasword: " + secret + "\n", "pasword: " + masked},
+		"misspelled key": {"", "machine:\n  registries:\n    config:\n      r.example:\n        auth:\n          pasword: " + secret + "\n", "pasword: " + masked},
 		"wrong type":     {"", "machine:\n  install:\n    wipe: " + secret + "\n", masked},
 		"list value":     {"", "machine:\n  nosuch:\n    - " + secret + "\n", "nosuch:"},
 		"from vars":      {"vars: {registryPassword: " + secret + "}\n", "machine:\n  nosuch: \"{{ .Vars.registryPassword }}\"\n", "nosuch: " + masked},
@@ -140,7 +140,7 @@ nodes:
 `, map[string]string{
 		"v.yaml": "a: 1\n",
 		"n.yaml": "b: 1\n",
-		"p.yaml": "apiVersion: v1alpha1\nkind: UnattendedInstallConfig\nprovisioning:\n  diskSelector:\n    match: disk.dev_path == \"/dev/sda\"\ninstaller:\n  image: example.com/i:" + version + "\n",
+		"p.yaml": "machine:\n  install:\n    image: example.com/i:" + version + "\n",
 	})
 	var out bytes.Buffer
 	commands := func() []error {

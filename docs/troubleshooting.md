@@ -24,7 +24,7 @@
 | `must start with https://` | `endpoint` | give the full URL |
 | `must look like v1.14.7` | `talosVersion` | write `vX.Y.Z` |
 | `versionContract "..." must look like v1.11` | bad `versionContract` | write `vX.Y` |
-| `is not supported: talplate needs v1.14 or later` | old Talos | use talhelper for it |
+| `is not supported: talplate needs v1.6 or later` (`is not supported: talplate needs v1.`) | Talos 1.5 or older | upgrade it |
 | `vars must be a mapping, or a list of mappings and files` | wrong form of `vars` | see [vars](reference.md#vars) |
 | `roles: unknown role "..." (controlplane or worker)` | a key of `roles` | `controlplane` or `worker` |
 | `role must be controlplane or worker, not "..."` | a node's role | fix it |
@@ -36,7 +36,7 @@
 
 | Message | Meaning | What to do |
 |---|---|---|
-| `... does not exist; run "talplate gensecret" (for a new cluster, or with -from for an existing one)` | no secrets bundle | new cluster: `gensecret`; existing cluster: `gensecret -from <control plane config>` |
+| `<secretsFile> does not exist (next to it: ...)`, then two lines of advice (`does not exist`, `existing cluster: set secretsFile to its secrets bundle`, `or take the secrets from a control plane config: talplate gensecret -from <file>`, `new cluster only: talplate gensecret`) | no secrets bundle | **existing cluster**: set `secretsFile` to the file it has, or `gensecret -from <control plane config>`; a new bundle does not fit its nodes. New cluster: `gensecret` |
 | `<file> exists; talplate does not overwrite secrets` | the bundle exists | use it; remove it only if the cluster is gone |
 | `<talosctl> is v1.14.0, but talosVersion is v1.14.7` (any two versions) | `talosctl` is another version | point `talosctl` to the right binary |
 | `cannot read the version of` | the program is not `talosctl` | check `talosctl` |
@@ -57,6 +57,7 @@
 | `kubernetesVersion "..." must look like v1.37.1` | not `vX.Y.Z` | fix it |
 | `versionContract vX is newer than talosVersion vY` (`is newer than talosVersion`) | a format `talosctl` does not know | lower it |
 | `<redacted>` in a message | a value was hidden | read the file named in the message |
+| `warning: <file> is not encrypted and holds all keys of the cluster; ...` | the secrets bundle is in clear text (from `gensecret` and from every `gen`) | encrypt it with the `sops` command that follows; talplate reads it under the same name |
 | `nothing was written` | one or more nodes failed; the lines below say which | fix them, run again |
 | `the rendered patch is not valid YAML` | the template made bad YAML | check indentation and quoting |
 | `the rendered patch is not a mapping (JSON patches are not supported)` | a list at the top | write a strategic merge patch |

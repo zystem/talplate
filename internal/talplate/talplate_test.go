@@ -58,6 +58,9 @@ kubernetesVersion: v1.37.1
 talosctl: ` + talosctl(t) + `
 secretsFile: secrets.yaml
 ` + extra
+	if !strings.Contains(extra, "versionContract") {
+		inv = oldFormat() + inv
+	}
 	write(t, filepath.Join(dir, "talplate.yaml"), inv)
 	for name, content := range files {
 		write(t, filepath.Join(dir, name), content)
@@ -126,13 +129,20 @@ func document(t *testing.T, path, kind string) map[string]any {
 
 func labels(t *testing.T, dir, node string) map[string]any {
 	t.Helper()
-	doc := document(t, filepath.Join(dir, "clusterconfig", "t-"+node+".yaml"), "KubeNodeConfig")
-	l, _ := doc["labels"].(map[string]any)
+	doc := document(t, filepath.Join(dir, "clusterconfig", "t-"+node+".yaml"), "")
+	machine, _ := doc["machine"].(map[string]any)
+	l, _ := machine["nodeLabels"].(map[string]any)
 	return l
 }
 
 func nodeLabels(body string) string {
-	return "apiVersion: v1alpha1\nkind: KubeNodeConfig\nlabels:\n" + body
+	var indented strings.Builder
+	for _, line := range strings.SplitAfter(body, "\n") {
+		if line != "" {
+			indented.WriteString("  " + line)
+		}
+	}
+	return "machine:\n  nodeLabels:\n" + indented.String()
 }
 
 func TestOrderTemplatesAndEmptyPatches(t *testing.T) {
@@ -151,7 +161,6 @@ nodes:
   x/b: "{{ .Vars.b }}"
   x/name: "{{ .Node.Name }}"
   x/talhelper: "{{ .ClusterConfig.ClusterName }}-{{ .MachineConfig.MachineType }}"
-  x/base: "{{ .Docs.HostnameConfig.auto }}"
 `),
 		// Renders to nothing but a comment for the control plane.
 		"only-workers.yaml": "# workers\n{{ if eq .MachineConfig.MachineType \"worker\" }}\n" + nodeLabels("  x/worker: \"yes\"\n") + "{{ end }}\n",
@@ -165,9 +174,9 @@ nodes:
 	}
 	for node, want := range map[string]map[string]any{
 		"cp": {"x/order": "all", "x/role": "all", "x/all": "all", "x/a": "cluster", "x/b": "cluster",
-			"x/name": "cp", "x/talhelper": "t-controlplane", "x/base": "stable"},
+			"x/name": "cp", "x/talhelper": "t-controlplane"},
 		"w": {"x/order": "node", "x/role": "role", "x/all": "all", "x/a": "cluster", "x/b": "node",
-			"x/name": "w", "x/talhelper": "t-worker", "x/base": "stable", "x/worker": "yes"},
+			"x/name": "w", "x/talhelper": "t-worker", "x/worker": "yes"},
 	} {
 		got := labels(t, dir, node)
 		for k, v := range want {
@@ -193,10 +202,10 @@ func TestNoPatches(t *testing.T) {
 	}
 }
 
-// An older version contract gives the single-document format of that version,
-// which takes the old fields that 1.14 documents refuse.
+// An older version contract gives the format of that version: the oldest one has
+// no documents, which every release writes on its own only before 1.12.
 func TestVersionContract(t *testing.T) {
-	dir := cluster(t, "versionContract: v1.11\npatches: [old.yaml]\n"+twoNodes, map[string]string{
+	dir := cluster(t, "versionContract: v1.6\npatches: [old.yaml]\n"+twoNodes, map[string]string{
 		"old.yaml": "machine:\n  network:\n    hostname: old-style\n  nodeLabels:\n    x/a: b\n  install:\n    disk: /dev/sda\n",
 	})
 	inv := load(t, dir)
@@ -210,13 +219,19 @@ func TestVersionContract(t *testing.T) {
 		t.Errorf("hostname = %v", got)
 	}
 	if strings.Contains(read(t, path), "kind: HostnameConfig") {
-		t.Error("a HostnameConfig document in a v1.11 config")
+		t.Error("a HostnameConfig document in a v1.6 config")
 	}
 
-	// The same patch is refused without the contract.
+	// Without the contract, a release with a hostname document refuses the old
+	// field; an older release takes it.
 	inv.VersionContract = ""
-	if _, err := generate(inv); err == nil || !strings.Contains(err.Error(), "already set in v1alpha1 config") {
-		t.Errorf("error = %v", err)
+	_, err := generate(inv)
+	if minor >= firstHostnameDocument {
+		if err == nil || !strings.Contains(err.Error(), "already set in v1alpha1 config") {
+			t.Errorf("error = %v", err)
+		}
+	} else if err != nil {
+		t.Error(err)
 	}
 }
 
@@ -277,7 +292,7 @@ func TestSecondRunKeepsFilesAndModes(t *testing.T) {
 
 func TestFailureWritesNothing(t *testing.T) {
 	for name, c := range map[string]struct{ patch, want string }{
-		"validation": {"apiVersion: v1alpha1\nkind: HostnameConfig\nhostname: x\n", "'auto' and 'hostname'"},
+		"validation": {"machine:\n  network:\n    interfaces:\n      - interface: eth0\n        addresses: [nonsense]\n", "nonsense"},
 		"missing":    {"a: {{ .Vars.nothing }}\n", `no entry for key "nothing"`},
 		"talhelper":  {"a: {{ .MachineConfig.MachineNetwork }}\n", `no entry for key "MachineNetwork"`},
 		"json patch": {"- {op: add, path: /a, value: 1}\n", "JSON patches are not supported"},
@@ -309,6 +324,49 @@ func TestVersionMustMatch(t *testing.T) {
 	inv.TalosVersion = "v1.14.99"
 	if _, err := generate(inv); err == nil || !strings.Contains(err.Error(), "is "+version+", but talosVersion is v1.14.99") {
 		t.Fatalf("error = %v", err)
+	}
+}
+
+// A missing bundle names the files that may be meant, and offers a new bundle
+// last.
+func TestMissingSecretsMessage(t *testing.T) {
+	inv := load(t, cluster(t, twoNodes, nil))
+	_, err := generate(inv)
+	if err == nil || strings.Contains(err.Error(), "next to it") {
+		t.Fatalf("error = %v", err)
+	}
+	write(t, filepath.Join(inv.Dir, "talsecret.yml"), "a: 1\n")
+	write(t, filepath.Join(inv.Dir, "secrets.sops.yaml"), "a: 1\n")
+	_, err = generate(inv)
+	if err == nil {
+		t.Fatal("no error")
+	}
+	got := err.Error()
+	if !strings.Contains(got, "(next to it: secrets.sops.yaml, talsecret.yml)") {
+		t.Errorf("files not named:\n%s", got)
+	}
+	existing, fresh := strings.Index(got, "existing cluster:"), strings.Index(got, "new cluster only: talplate gensecret")
+	if existing < 0 || fresh < existing {
+		t.Errorf("order of the advice:\n%s", got)
+	}
+}
+
+// A bundle in clear text is named with the way to encrypt it, by gensecret and
+// by every gen.
+func TestWarnsAboutClearSecrets(t *testing.T) {
+	inv := load(t, cluster(t, twoNodes, nil))
+	var log bytes.Buffer
+	if err := GenSecret(context.Background(), inv, "", &log); err != nil {
+		t.Fatal(err)
+	}
+	gen, err := generate(inv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{"gensecret": log.String(), "gen": gen} {
+		if !strings.Contains(text, "is not encrypted and holds all keys") || !strings.Contains(text, "sops --encrypt --age") {
+			t.Errorf("%s:\n%s", name, text)
+		}
 	}
 }
 
@@ -488,15 +546,23 @@ func TestSops(t *testing.T) {
 	// gensecret runs from another directory and must still find .sops.yaml.
 	inv := load(t, dir)
 	inv.SecretsFile = "secrets.sops.yaml"
-	gensecret(t, inv)
+	var made bytes.Buffer
+	if err := GenSecret(context.Background(), inv, "", &made); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(made.String(), "is not encrypted and holds") {
+		t.Errorf("a warning for an encrypted bundle:\n%s", made.String())
+	}
 	if !isSops([]byte(read(t, filepath.Join(dir, "secrets.sops.yaml")))) {
 		t.Fatal("the secrets are not encrypted")
 	}
 	if left, _ := filepath.Glob(filepath.Join(dir, ".talplate-*")); len(left) > 0 {
 		t.Errorf("temporary files left: %v", left)
 	}
-	if _, err := generate(inv); err != nil {
+	if log, err := generate(inv); err != nil {
 		t.Fatal(err)
+	} else if strings.Contains(log, "is not encrypted and holds") {
+		t.Errorf("a warning for an encrypted bundle:\n%s", log)
 	}
 	if got := labels(t, dir, "w")["x/secret"]; got != "hidden-value" {
 		t.Errorf("x/secret = %v", got)
@@ -536,8 +602,7 @@ func TestApplyCommands(t *testing.T) {
 func TestUpgradeCommands(t *testing.T) {
 	image := "factory.talos.dev/metal-installer/abc:" + version
 	for name, c := range map[string]struct{ contract, patch string }{
-		"documents": {"", "apiVersion: v1alpha1\nkind: UnattendedInstallConfig\nprovisioning:\n  diskSelector:\n    match: disk.dev_path == \"/dev/sda\"\ninstaller:\n  image: " + image + "\n"},
-		"old form":  {"versionContract: v1.11\n", "machine:\n  install:\n    image: " + image + "\n"},
+		"old form": {"", "machine:\n  install:\n    image: " + image + "\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			inv := load(t, cluster(t, c.contract+`patches: [p.yaml]
@@ -576,7 +641,7 @@ nodes:
 
 	// An image of another version prints nothing.
 	inv := load(t, cluster(t, "patches: [p.yaml]\n"+twoNodes, map[string]string{
-		"p.yaml": "apiVersion: v1alpha1\nkind: UnattendedInstallConfig\nprovisioning:\n  diskSelector:\n    match: disk.dev_path == \"/dev/sda\"\ninstaller:\n  image: example.com/installer:v1.13.0\n",
+		"p.yaml": "machine:\n  install:\n    image: example.com/installer:v1.5.0\n",
 	}))
 	gensecret(t, inv)
 	if _, err := generate(inv); err != nil {
@@ -602,7 +667,7 @@ nodes:
 	for name, c := range map[string]struct{ old, new, want string }{
 		"unknown key": {"clusterName: t", "clusterName: t\nclustername: u", "field clustername not found"},
 		"schema":      {"schemaVersion: 1", "schemaVersion: 2", "schemaVersion must be 1"},
-		"old talos":   {"v1.14.7", "v1.13.12", "needs v1.14 or later"},
+		"old talos":   {"v1.14.7", "v1.5.5", "needs v1.6 or later"},
 		"version":     {"v1.14.7", "1.14.7", "must look like v1.14.7"},
 		"endpoint":    {"https://", "http://", "must start with https://"},
 		"path name":   {"name: cp", "name: ../cp", "name may hold only"},
@@ -654,7 +719,7 @@ func TestOutDirWithInventory(t *testing.T) {
 	if got := read(t, filepath.Join(dir, ".gitignore")); got != want {
 		t.Errorf(".gitignore = %q", got)
 	}
-	if strings.Contains(log, "warning:") {
+	if strings.Contains(log, "t-notes.yaml") {
 		t.Errorf("a warning about a file of the user:\n%s", log)
 	}
 	// A second run adds nothing, and a removed node is named.

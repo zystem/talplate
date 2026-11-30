@@ -62,6 +62,12 @@ func TestDownload(t *testing.T) {
 		}
 	}
 
+	// The form of old releases, with the build directory in the name.
+	sums = good + "  _out/" + asset + "\n"
+	if err := newInventory().checkTalosctl(context.Background(), &bytes.Buffer{}); err != nil {
+		t.Errorf("_out/ form: %v", err)
+	}
+
 	sums = good + "  " + asset + "\n"
 	inv := newInventory()
 	var log bytes.Buffer

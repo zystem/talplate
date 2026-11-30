@@ -162,11 +162,6 @@ func TestReadmeTryIt(t *testing.T) {
 	if out, err := exec.Command("go", "build", "-o", filepath.Join(bin, "talplate"), ".").CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	if err := os.CopyFS(filepath.Join(work, "examples", "demo"), os.DirFS("examples/demo")); err != nil {
-		t.Fatal(err)
-	}
-	// The demo and the README name one release. The test runs the demo with the
-	// talosctl under test, whatever its version.
 	version, err := exec.Command(talosctl, "version", "--client").Output()
 	if err != nil {
 		t.Fatal(err)
@@ -175,8 +170,18 @@ func TestReadmeTryIt(t *testing.T) {
 	if tag == nil {
 		t.Fatalf("no version in %s", version)
 	}
+	// Releases before 1.14 take the old format: the same commands print the same
+	// with the example that is written for it.
+	source, pinned := "examples/demo", "talos: v1.14.7 "
+	if parts := strings.Split(string(tag[1]), "."); len(parts) > 1 {
+		if minor, err := strconv.Atoi(parts[1]); err == nil && minor < 14 {
+			source, pinned = "examples/demo-v1alpha1", "talos: v1.13.12 "
+		}
+	}
+	if err := os.CopyFS(filepath.Join(work, "examples", "demo"), os.DirFS(source)); err != nil {
+		t.Fatal(err)
+	}
 	demo := filepath.Join(work, "examples", "demo", "talplate.yaml")
-	const pinned = "talos: v1.14.7 "
 	text := doc(t, demo)
 	if !strings.Contains(text, pinned) {
 		t.Fatalf("the demo no longer says %q", pinned)
