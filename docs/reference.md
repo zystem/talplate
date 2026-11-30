@@ -4,7 +4,7 @@
 
 | Part | Supported |
 |---|---|
-| Talos and `talosctl` | v1.14 and later; tested with v1.14.7 only. `talosctl` must be exactly `talosVersion`. |
+| Talos and `talosctl` | v1.14 and later; tests run locally with v1.14.2 and v1.14.7. `talosctl` must be exactly `talosVersion`. |
 | `sops` | needed only for encrypted files; tested with 3.7.3 |
 | Go (to build) | 1.24 |
 | Operating system | tested on Linux only |

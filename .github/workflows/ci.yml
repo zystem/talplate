@@ -1,0 +1,75 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SOPS_VERSION: v3.13.3
+  SOPS_SHA256: e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b
+
+jobs:
+  test:
+    name: talosctl ${{ matrix.talos }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The SHA-256 of talosctl-linux-amd64 of each release.
+        include:
+          - talos: v1.14.0
+            sha256: 2c147c4a99d124c95bd5c190fe054e0b3c93495f2243fd652ebd423adb8377c7
+            flags: ""
+          - talos: v1.14.2
+            sha256: c6c9552b0e5f767352c595fa1c0af4f186f697488646872955057d23990a66c4
+            flags: ""
+          - talos: v1.14.7
+            sha256: 823deb86e20d79f08d000b266e63e4bffc772ee80364ce405bad5659bcacfb18
+            flags: -race
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # The tests fail, and are not skipped, without these programs.
+      - name: Install talosctl, sops and age
+        env:
+          TALOS: ${{ matrix.talos }}
+          TALOS_SHA256: ${{ matrix.sha256 }}
+        run: |
+          set -eu
+          sudo apt-get update -q
+          sudo apt-get install -qy age
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/bin/talosctl" \
+            "https://github.com/siderolabs/talos/releases/download/$TALOS/talosctl-linux-amd64"
+          curl -fsSL -o "$RUNNER_TEMP/bin/sops" \
+            "https://github.com/getsops/sops/releases/download/$SOPS_VERSION/sops-$SOPS_VERSION.linux.amd64"
+          printf '%s  %s\n' "$TALOS_SHA256" "$RUNNER_TEMP/bin/talosctl" "$SOPS_SHA256" "$RUNNER_TEMP/bin/sops" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/bin/talosctl" "$RUNNER_TEMP/bin/sops"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Test
+        env:
+          FLAGS: ${{ matrix.flags }}
+        run: make test TALOSCTL="$RUNNER_TEMP/bin/talosctl" GOTESTFLAGS="$FLAGS"
+
+      - name: Build
+        run: make build
+
+      - name: Keep the test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-${{ matrix.talos }}
+          path: build/*.xml
+          if-no-files-found: error

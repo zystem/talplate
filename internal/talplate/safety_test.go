@@ -140,7 +140,7 @@ nodes:
 `, map[string]string{
 		"v.yaml": "a: 1\n",
 		"n.yaml": "b: 1\n",
-		"p.yaml": "apiVersion: v1alpha1\nkind: UnattendedInstallConfig\ninstaller:\n  image: example.com/i:" + version + "\n",
+		"p.yaml": "apiVersion: v1alpha1\nkind: UnattendedInstallConfig\nprovisioning:\n  diskSelector:\n    match: disk.dev_path == \"/dev/sda\"\ninstaller:\n  image: example.com/i:" + version + "\n",
 	})
 	var out bytes.Buffer
 	commands := func() []error {
