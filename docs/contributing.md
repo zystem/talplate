@@ -22,5 +22,10 @@ CI (`.github/workflows/ci.yml`) runs the same on Linux with a release of each
 minor from 1.6 to 1.14. A new `talosctl` version there needs the SHA-256 of its
 `talosctl-linux-amd64` from the release page.
 
- A new inventory key, flag or message needs
-its line in `docs/` in the same change; tests check that.
+A new inventory key, flag or message needs its line in `docs/` in the same
+change; tests check that.
+
+A release: set the version and date in `CHANGELOG.md` (`## X.Y.Z - date`), get it
+to `main`, then push the tag `vX.Y.Z`. `.github/workflows/release.yml` runs the
+CI tests, builds (`make dist`), signs and publishes; it stops when the tag is not
+on `main` or the changelog has no section for it.

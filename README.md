@@ -30,7 +30,7 @@ node validates.
 
 ## Try it
 
-You need Go 1.24. With no `talosctl` **v1.14.7** in `PATH`, talplate downloads it
+You need Go 1.26 or later. With no `talosctl` **v1.14.7** in `PATH`, talplate downloads it
 (about 120 MB) next to the inventory. No machine and no cluster is touched. Build talplate and put it in `PATH`:
 
     go build -o ~/.local/bin/talplate .
@@ -84,9 +84,29 @@ Next: change `demo/patches/all.yaml` and run `gen` again, then read the
 
 | Way | For |
 |---|---|
-| `make build` in this repository; the binary is `build/talplate` | tests and production |
+| a binary from the [releases](https://github.com/zystem/talplate/releases) | tests and production |
+| `go install github.com/zystem/talplate@v0.1.0` | who has Go 1.26 or later |
+| `make build` in this repository; the binary is `build/talplate` | working on talplate |
 
-There are no releases yet.
+Binaries are built for Linux and macOS, amd64 and arm64. Only linux/amd64 was
+tested. A release is built and signed by its GitHub Actions workflow with
+[Sigstore](https://www.sigstore.dev/) (no long-lived key). Download the binary,
+`SHA256SUMS` and `SHA256SUMS.sigstore.json`, then check the signature with
+[cosign](https://github.com/sigstore/cosign) (set `V` to the release):
+
+    V=v0.1.0
+    cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+      --certificate-identity "https://github.com/zystem/talplate/.github/workflows/release.yml@refs/tags/$V" \
+      --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+    Verified OK
+
+and the binary against the checksums:
+
+    sha256sum --ignore-missing -c SHA256SUMS
+    talplate-linux-amd64: OK
+
+With the GitHub CLI, `gh attestation verify talplate-linux-amd64 --repo zystem/talplate`
+checks where a binary was built.
 
 ## Words
 
@@ -110,6 +130,9 @@ Linux. The generated configs pass `talosctl validate --strict`. **They have not
 been applied to a node.**
 The download of `talosctl` v1.14.2 from GitHub was run once the same day on
 linux/amd64; the tests themselves use a local test server.
+
+With Go 1.27.4 on the same day the tests were run with `talosctl` 1.6.0 and
+1.14.7.
 
 ## License
 

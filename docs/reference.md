@@ -6,7 +6,7 @@
 |---|---|
 | Talos and `talosctl` | v1.6 and later, see [releases](#releases). `talosctl` must be exactly `talosVersion`. |
 | `sops` | needed only for encrypted files; tested with 3.7.3 |
-| Go (to build) | 1.24 |
+| Go (to build) | 1.26 or later; releases and CI use the `toolchain` of `go.mod` (1.27.4) |
 | Operating system | tested on Linux only |
 
 ## Releases
