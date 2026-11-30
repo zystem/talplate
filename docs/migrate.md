@@ -34,6 +34,10 @@ field on the left by the documents on the right. A full set that validates is in
 | `machine.kubelet.extraMounts` | no field in `KubeletConfig`; see the next section |
 | `machine.seccompProfiles`, `cluster.etcd` | unchanged |
 
+`talosctl` releases differ in what they fill in: v1.14.2 refuses an
+`UnattendedInstallConfig` without `provisioning.diskSelector.match`, v1.14.7 adds
+the disk itself. Write the whole document in the patch.
+
 ## kubelet extraMounts
 
 Delete the `KubeletConfig` document and give the whole

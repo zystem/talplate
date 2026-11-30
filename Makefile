@@ -1,5 +1,7 @@
-# TALOSCTL is a talosctl v1.14.7 binary. The tests also need sops and age-keygen.
+# TALOSCTL is a talosctl binary, v1.14 or later. The tests also need sops and
+# age-keygen. GOTESTFLAGS are added to "go test", for example -race.
 TALOSCTL ?=
+GOTESTFLAGS ?=
 GOTESTSUM := go run gotest.tools/gotestsum@v1.12.3
 SUITES := root=. talplate=./internal/talplate checkjunit=./tools/checkjunit
 
@@ -17,7 +19,7 @@ test:
 	gofmt -l . | (! grep .)
 	go vet ./...
 	status=0; for s in $(SUITES); do \
-		TALOSCTL="$(abspath $(TALOSCTL))" $(GOTESTSUM) --junitfile build/$${s%%=*}.xml -- -count=1 $${s#*=} || status=1; \
+		TALOSCTL="$(abspath $(TALOSCTL))" $(GOTESTSUM) --junitfile build/$${s%%=*}.xml -- -count=1 $(GOTESTFLAGS) $${s#*=} || status=1; \
 	done; \
 	go run ./tools/checkjunit $(foreach s,$(SUITES),build/$(firstword $(subst =, ,$(s))).xml) || status=1; \
 	exit $$status

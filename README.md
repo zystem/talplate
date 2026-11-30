@@ -97,7 +97,7 @@ See [docs/README.md](docs/README.md).
 
 ## Status
 
-2026-11-30: the tests pass with `talosctl` v1.14.7, `sops` 3.7.3 and Go 1.24.2 on
+2026-11-30: the tests pass with `talosctl` v1.14.2 and v1.14.7, `sops` 3.7.3 and Go 1.24.2 on
 Linux. The generated configs pass `talosctl validate --strict`. **They have not
 been applied to a node.**
 The download of `talosctl` v1.14.2 from GitHub was run once the same day on

@@ -35,7 +35,16 @@ func tool(t *testing.T, name string) {
 	}
 }
 
-const version = "v1.14.7"
+// version is the version of the talosctl under test, so that the same tests run
+// against several releases. Without TALOSCTL the tests fail anyway.
+var version = func() string {
+	if path := os.Getenv("TALOSCTL"); path != "" {
+		if v, err := talosctlVersion(context.Background(), path); err == nil {
+			return v
+		}
+	}
+	return "v1.14.7"
+}()
 
 // cluster writes an inventory with its patch files into a new directory.
 func cluster(t *testing.T, extra string, files map[string]string) string {
@@ -297,8 +306,8 @@ func TestFailureWritesNothing(t *testing.T) {
 func TestVersionMustMatch(t *testing.T) {
 	inv := load(t, cluster(t, twoNodes, nil))
 	gensecret(t, inv)
-	inv.TalosVersion = "v1.14.0"
-	if _, err := generate(inv); err == nil || !strings.Contains(err.Error(), "is v1.14.7, but talosVersion is v1.14.0") {
+	inv.TalosVersion = "v1.14.99"
+	if _, err := generate(inv); err == nil || !strings.Contains(err.Error(), "is "+version+", but talosVersion is v1.14.99") {
 		t.Fatalf("error = %v", err)
 	}
 }
@@ -525,9 +534,9 @@ func TestApplyCommands(t *testing.T) {
 
 // The image comes from the generated config, in both forms of it.
 func TestUpgradeCommands(t *testing.T) {
-	const image = "factory.talos.dev/metal-installer/abc:" + version
+	image := "factory.talos.dev/metal-installer/abc:" + version
 	for name, c := range map[string]struct{ contract, patch string }{
-		"documents": {"", "apiVersion: v1alpha1\nkind: UnattendedInstallConfig\ninstaller:\n  image: " + image + "\n"},
+		"documents": {"", "apiVersion: v1alpha1\nkind: UnattendedInstallConfig\nprovisioning:\n  diskSelector:\n    match: disk.dev_path == \"/dev/sda\"\ninstaller:\n  image: " + image + "\n"},
 		"old form":  {"versionContract: v1.11\n", "machine:\n  install:\n    image: " + image + "\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -567,7 +576,7 @@ nodes:
 
 	// An image of another version prints nothing.
 	inv := load(t, cluster(t, "patches: [p.yaml]\n"+twoNodes, map[string]string{
-		"p.yaml": "apiVersion: v1alpha1\nkind: UnattendedInstallConfig\ninstaller:\n  image: example.com/installer:v1.14.0\n",
+		"p.yaml": "apiVersion: v1alpha1\nkind: UnattendedInstallConfig\nprovisioning:\n  diskSelector:\n    match: disk.dev_path == \"/dev/sda\"\ninstaller:\n  image: example.com/installer:v1.13.0\n",
 	}))
 	gensecret(t, inv)
 	if _, err := generate(inv); err != nil {
