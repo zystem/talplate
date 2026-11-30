@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 - 2026-12-01
+
+- `kubernetesVersion` is optional; without it `talosctl` chooses and `gen` says
+  which version it chose.
+
 ## 0.1.0 - 2026-12-01
 
 First release, built with Go 1.27.

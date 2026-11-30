@@ -160,7 +160,7 @@ Unknown keys are errors. Relative paths start at the directory of the inventory.
 | `talosEndpoints` | no | addresses of the Talos API for `talosconfig`; default: the control plane addresses |
 | `talosVersion` | yes | version of `talosctl`, for example `v1.14.7` |
 | `versionContract` | no | Talos version whose config format and defaults are generated (`talosctl gen config --talos-version`), for example `v1.11`; default: `talosVersion`. Not newer than `talosVersion`. For a cluster that was upgraded, keep the version it was **created** with. |
-| `kubernetesVersion` | yes | `vX.Y.Z`, for example `v1.37.1` |
+| `kubernetesVersion` | no | `vX.Y.Z`, for example `v1.37.1`; default: the one `talosctl` chooses, which **changes with `talosVersion`**. `gen` prints it. For a running cluster set it, and upgrade Kubernetes with `talosctl upgrade-k8s`. |
 | `talosctl` | no | path or program name; default: chosen by talplate, see [talosctl](#talosctl) |
 | `secretsFile` | yes | secrets bundle; may be encrypted with `sops` |
 | `outDir` | no | where `gen` writes; default: `clusterconfig`. `.` writes next to the inventory. `-o` replaces it. |

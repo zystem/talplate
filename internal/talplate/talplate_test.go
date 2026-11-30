@@ -235,6 +235,41 @@ func TestVersionContract(t *testing.T) {
 	}
 }
 
+// Without kubernetesVersion talosctl chooses, and gen says what it chose; that
+// is the version in the configs.
+func TestKubernetesVersionIsOptional(t *testing.T) {
+	const line = "kubernetesVersion is not set: talosctl "
+	inv := load(t, cluster(t, twoNodes, nil))
+	gensecret(t, inv)
+	set, err := generate(inv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(set, line) {
+		t.Errorf("the line with the key set:\n%s", set)
+	}
+
+	inv.KubernetesVersion = ""
+	log, err := generate(inv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := line + version + " chose v"
+	_, rest, ok := strings.Cut(log, want)
+	if !ok {
+		t.Fatalf("no %q in:\n%s", want, log)
+	}
+	chosen, _, _ := strings.Cut(rest, "\n")
+	machine := document(t, filepath.Join(inv.Dir, "clusterconfig", "t-cp.yaml"), "")["machine"].(map[string]any)
+	if kubelet, ok := machine["kubelet"].(map[string]any); ok {
+		if image, _ := kubelet["image"].(string); !strings.HasSuffix(image, ":v"+chosen) {
+			t.Errorf("chose v%s, but the kubelet image is %s", chosen, image)
+		}
+	} else {
+		t.Fatal("no kubelet in the config")
+	}
+}
+
 func TestSecondRunKeepsFilesAndModes(t *testing.T) {
 	dir := cluster(t, twoNodes, nil)
 	inv := load(t, dir)

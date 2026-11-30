@@ -163,7 +163,6 @@ func (inv *Inventory) check() error {
 		{"clusterName", inv.ClusterName},
 		{"endpoint", inv.Endpoint},
 		{"talosVersion", inv.TalosVersion},
-		{"kubernetesVersion", inv.KubernetesVersion},
 		{"secretsFile", inv.SecretsFile},
 	} {
 		if f.value == "" {

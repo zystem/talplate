@@ -1,6 +1,7 @@
 package talplate
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -10,6 +11,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 // missingSecrets says what to do without a secrets bundle. For an existing
@@ -31,6 +34,33 @@ func missingSecrets(path string) error {
 		"  existing cluster: set secretsFile to its secrets bundle,\n"+
 		"    or take the secrets from a control plane config: talplate gensecret -from <file>\n"+
 		"  new cluster only: talplate gensecret", path, seen)
+}
+
+// kubeletVersion reads the tag of the kubelet image of a base config, from
+// machine.kubelet or from the KubeletConfig document.
+func kubeletVersion(config []byte) string {
+	dec := yaml.NewDecoder(bytes.NewReader(config))
+	for {
+		var doc struct {
+			Kind    string `yaml:"kind"`
+			Image   string `yaml:"image"`
+			Machine struct {
+				Kubelet struct {
+					Image string `yaml:"image"`
+				} `yaml:"kubelet"`
+			} `yaml:"machine"`
+		}
+		if err := dec.Decode(&doc); err != nil {
+			return "its default version"
+		}
+		image := doc.Machine.Kubelet.Image
+		if doc.Kind == "KubeletConfig" {
+			image = doc.Image
+		}
+		if i := strings.LastIndex(image, ":"); i >= 0 {
+			return image[i+1:]
+		}
+	}
 }
 
 // DefaultOutDir is where the configs go, relative to the inventory.
@@ -143,13 +173,27 @@ func Generate(ctx context.Context, inv *Inventory, outDir string, log io.Writer)
 
 	base := filepath.Join(tmp, "base")
 	talosctl := inv.TalosctlPath()
-	if _, err := run(ctx, talosctl, "gen", "config", inv.ClusterName, inv.Endpoint,
+	args := []string{"gen", "config", inv.ClusterName, inv.Endpoint,
 		"--with-secrets", secretsTmp,
 		"--talos-version", inv.Contract(),
-		"--kubernetes-version", strings.TrimPrefix(inv.KubernetesVersion, "v"),
 		"--with-docs=false", "--with-examples=false",
-		"--output", base); err != nil {
+		"--output", base}
+	if inv.KubernetesVersion != "" {
+		args = append(args, "--kubernetes-version", strings.TrimPrefix(inv.KubernetesVersion, "v"))
+	}
+	if _, err := run(ctx, talosctl, args...); err != nil {
 		return err
+	}
+
+	// Without the key talosctl chooses, and another talosctl chooses another
+	// version: say which, so that it is seen before the configs are applied.
+	var chosen string
+	if inv.KubernetesVersion == "" {
+		data, err := os.ReadFile(filepath.Join(base, RoleControlPlane+".yaml"))
+		if err != nil {
+			return err
+		}
+		chosen = kubeletVersion(data)
 	}
 
 	docs := map[string]map[string]any{}
@@ -222,6 +266,9 @@ func Generate(ctx context.Context, inv *Inventory, outDir string, log io.Writer)
 	}
 	if err := inv.warnStale(outDir, names, log); err != nil {
 		return err
+	}
+	if inv.KubernetesVersion == "" {
+		fmt.Fprintf(log, "kubernetesVersion is not set: talosctl %s chose %s\n", inv.TalosVersion, chosen)
 	}
 	// Last, so that it is not lost above the list of files.
 	return inv.warnClear(secretsPath, log)
