@@ -1,0 +1,32 @@
+# Every node.
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:{{ .Vars.talos }}
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "/dev/sda"
+  wipe: true
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: "off"
+hostname: {{ .Node.Name }}
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  example.com/cluster: "{{ .ClusterName }}"
+---
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  vm.max_map_count: "262144"
+{{- if eq .Node.Role "worker" }}
+  user.max_user_namespaces: "11255"
+{{- end }}
+---
+apiVersion: v1alpha1
+kind: KubeNetworkConfig
+podSubnets: [100.64.0.0/16]
+serviceSubnets: [100.80.0.0/12]

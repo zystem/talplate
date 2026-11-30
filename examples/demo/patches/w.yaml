@@ -1,0 +1,5 @@
+# Workers only.
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: drbd
+parameters: [usermode_helper=disabled]

@@ -1,0 +1,108 @@
+# talplate
+
+talplate generates the Talos machine configs of every node of a cluster from one
+inventory and a few patch templates, by driving `talosctl`. It uses no Talos Go
+libraries, so a new Talos release needs a new `talosctl`, not a new talplate.
+
+## When to use it
+
+Use it when you run Talos **1.14 or later**, keep your cluster in files, and want
+to write a setting once for all nodes or for one role.
+
+Do not use it:
+
+- for nodes running Talos 1.13 or older: use [talhelper](https://github.com/budimanjojo/talhelper) (archived);
+- when you need talplate to change nodes: it writes files and prints commands;
+- as a drop-in replacement for talhelper: `talconfig.yaml` is not read.
+
+## The parts
+
+```
+talplate.yaml ──┐
+patches/*.yaml ─┼─► talplate ──► talosctl gen config / machineconfig patch / validate
+secrets file ───┘       │
+                        └──────► clusterconfig/<cluster>-<node>.yaml, talosconfig
+```
+
+For every node: the base config of its role, then the cluster patches, the role
+patches and the node patches. The later one wins. Nothing is written unless every
+node validates.
+
+## Try it
+
+You need Go 1.24. With no `talosctl` **v1.14.7** in `PATH`, talplate downloads it
+(about 120 MB) next to the inventory. No machine and no cluster is touched. Build talplate and put it in `PATH`:
+
+    go build -o ~/.local/bin/talplate .
+
+Run the rest in the directory of this repository. Copy the demo cluster and make
+its secrets:
+
+```bash
+cp -r examples/demo demo
+talplate gensecret -c demo/talplate.yaml
+```
+
+```
+wrote demo/secrets.yaml (NOT encrypted)
+```
+
+Generate the configs:
+
+```bash
+talplate gen -c demo/talplate.yaml
+```
+
+```
+wrote demo/clusterconfig/demo-cp-1.yaml
+wrote demo/clusterconfig/demo-w-1.yaml
+wrote demo/clusterconfig/talosconfig
+```
+
+See how they would be applied:
+
+```bash
+talplate apply -c demo/talplate.yaml
+```
+
+```
+talosctl --talosconfig demo/clusterconfig/talosconfig apply-config --nodes 192.0.2.91 --file demo/clusterconfig/demo-cp-1.yaml
+talosctl --talosconfig demo/clusterconfig/talosconfig apply-config --nodes 192.0.2.94 --file demo/clusterconfig/demo-w-1.yaml
+```
+
+Next: change `demo/patches/all.yaml` and run `gen` again, then read the
+[reference](docs/reference.md).
+
+## Install
+
+| Way | For |
+|---|---|
+| `make build` in this repository; the binary is `build/talplate` | tests and production |
+
+There are no releases yet.
+
+## Words
+
+| Word | Meaning |
+|---|---|
+| inventory | `talplate.yaml`: the cluster and its nodes |
+| patch | a piece of Talos machine config merged into another |
+| patch template | a patch with `{{ }}` expressions, rendered once for each node |
+| secrets bundle | the certificate authorities and tokens of a cluster (`talosctl gen secrets`) |
+| document | one `---` part of a machine config, named by its `kind` |
+
+## Documents
+
+See [docs/README.md](docs/README.md).
+
+## Status
+
+2026-11-30: the tests pass with `talosctl` v1.14.7, `sops` 3.7.3 and Go 1.24.2 on
+Linux. The generated configs pass `talosctl validate --strict`. **They have not
+been applied to a node.**
+The download of `talosctl` v1.14.2 from GitHub was run once the same day on
+linux/amd64; the tests themselves use a local test server.
+
+## License
+
+[MIT](LICENSE).

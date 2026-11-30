@@ -1,0 +1,142 @@
+package talplate
+
+import (
+	"bufio"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+)
+
+// releases is where talosctl comes from; tests point it at their own server.
+var releases = "https://github.com/siderolabs/talos/releases/download"
+
+// assetName is the name of the talosctl file of a release for this machine.
+func assetName(goos, goarch string) string {
+	if goarch == "arm" {
+		goarch = "armv7"
+	}
+	name := "talosctl-" + goos + "-" + goarch
+	if goos == "windows" {
+		name += ".exe"
+	}
+	return name
+}
+
+// localTalosctl is where a downloaded talosctl is kept: next to the inventory,
+// with the version in the name.
+func (inv *Inventory) localTalosctl() string {
+	name := "talosctl-" + inv.TalosVersion
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	return filepath.Join(inv.Dir, name)
+}
+
+// findTalosctl chooses the talosctl when the inventory names none: the file
+// downloaded earlier, or else a talosctl in PATH of exactly talosVersion. It
+// reports false when neither is there.
+func (inv *Inventory) findTalosctl(ctx context.Context) bool {
+	if inv.Talosctl != "" || inv.found != "" {
+		return true
+	}
+	if info, err := os.Stat(inv.localTalosctl()); err == nil && !info.IsDir() {
+		inv.found = inv.localTalosctl()
+		return true
+	}
+	if path, err := exec.LookPath("talosctl"); err == nil {
+		if v, err := talosctlVersion(ctx, path); err == nil && v == inv.TalosVersion {
+			inv.found = "talosctl"
+			return true
+		}
+	}
+	return false
+}
+
+// download fetches talosctl of talosVersion next to the inventory. The file gets
+// its name only when its SHA-256 is the one in sha256sum.txt of the release.
+func (inv *Inventory) download(ctx context.Context, log io.Writer) error {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
+	defer cancel()
+	asset := assetName(runtime.GOOS, runtime.GOARCH)
+	base := releases + "/" + inv.TalosVersion + "/"
+
+	want, err := checksum(ctx, base+"sha256sum.txt", asset)
+	if err != nil {
+		return err
+	}
+	target := inv.localTalosctl()
+	// Ignored before it exists, so that it cannot be committed by accident.
+	if err := ignore(filepath.Join(inv.Dir, ".gitignore"), "/talosctl-v*"); err != nil {
+		return err
+	}
+	fmt.Fprintf(log, "downloading %s\n", base+asset)
+	body, err := get(ctx, base+asset)
+	if err != nil {
+		return err
+	}
+	defer body.Close()
+	f, err := os.CreateTemp(inv.Dir, ".talplate-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name()) // fails after the rename, which is fine
+	sum := sha256.New()
+	_, err = io.Copy(io.MultiWriter(f, sum), body)
+	if err := errors.Join(err, f.Chmod(0o755), f.Close()); err != nil {
+		return fmt.Errorf("download of %s: %w", asset, err)
+	}
+	if got := hex.EncodeToString(sum.Sum(nil)); got != want {
+		return fmt.Errorf("checksum of %s differs: got %s, sha256sum.txt has %s", asset, got, want)
+	}
+	if err := os.Rename(f.Name(), target); err != nil {
+		return err
+	}
+	fmt.Fprintf(log, "wrote %s\n", inv.display(target))
+	inv.found = target
+	return nil
+}
+
+func get(ctx context.Context, url string) (io.ReadCloser, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("download of talosctl: %w", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		resp.Body.Close()
+		return nil, fmt.Errorf("download of talosctl: %s answered %s", url, resp.Status)
+	}
+	return resp.Body, nil
+}
+
+// checksum reads the line of a file from a sha256sum.txt.
+func checksum(ctx context.Context, url, name string) (string, error) {
+	body, err := get(ctx, url)
+	if err != nil {
+		return "", err
+	}
+	defer body.Close()
+	lines := bufio.NewScanner(io.LimitReader(body, 1<<20))
+	for lines.Scan() {
+		if f := strings.Fields(lines.Text()); len(f) == 2 && f[1] == name && len(f[0]) == 2*sha256.Size {
+			return f[0], nil
+		}
+	}
+	if err := lines.Err(); err != nil {
+		return "", err
+	}
+	return "", fmt.Errorf("%s has no checksum for %s", url, name)
+}

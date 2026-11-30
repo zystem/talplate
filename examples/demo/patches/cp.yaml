@@ -1,0 +1,23 @@
+# Control planes only.
+cluster:
+  etcd:
+    advertisedSubnets: ["{{ .Vars.network }}.0/24"]
+---
+# An own CNI: remove the built-in flannel and add the manifest.
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeExternalManifestConfig
+name: cni
+url: https://example.com/cni.yaml
+---
+apiVersion: v1alpha1
+kind: KubeAdmissionControlConfig
+name: PodSecurity
+configuration:
+  apiVersion: pod-security.admission.config.k8s.io/v1beta1
+  kind: PodSecurityConfiguration
+  exemptions:
+    namespaces: [openebs]

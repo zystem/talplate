@@ -1,0 +1,26 @@
+# Every node: the network card is found by its MAC address.
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: lan0
+selector:
+  match: mac(link.permanent_addr) == "{{ .Vars.mac }}"
+---
+apiVersion: v1alpha1
+kind: LinkConfig
+name: lan0
+addresses:
+  - address: {{ .Node.Address }}/24
+routes:
+  - gateway: {{ .Vars.gateway }}
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: {{ .Vars.gateway }}
+{{- if eq .Node.Role "controlplane" }}
+---
+apiVersion: v1alpha1
+kind: Layer2VIPConfig
+name: {{ .Vars.vip }}
+link: lan0
+{{- end }}
