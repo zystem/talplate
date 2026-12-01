@@ -88,6 +88,10 @@ jobs:
           FLAGS: ${{ matrix.flags }}
         run: make test TALOSCTL="$RUNNER_TEMP/bin/talosctl" GOTESTFLAGS="$FLAGS"
 
+      - name: Coverage
+        if: matrix.talos == 'v1.14.7'
+        run: make cover TALOSCTL="$RUNNER_TEMP/bin/talosctl"
+
       - name: Build
         run: make build
 
@@ -110,6 +114,19 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      # Built with the toolchain of go.mod, so that it can read that standard library.
       - name: Check for known vulnerabilities
-        run: GOTOOLCHAIN="$(go env GOVERSION)" go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+        run: make vuln
+
+  lint:
+    name: staticcheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Static analysis
+        run: make lint

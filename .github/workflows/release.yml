@@ -62,4 +62,5 @@ jobs:
         run: |
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" \
             --notes-file "$RUNNER_TEMP/notes.md" \
-            build/dist/talplate-* build/dist/SHA256SUMS build/dist/SHA256SUMS.sigstore.json
+            build/dist/talplate-* build/dist/talplate.cdx.json build/dist/talplate.openvex.json \
+            build/dist/LICENSE build/dist/SHA256SUMS build/dist/SHA256SUMS.sigstore.json

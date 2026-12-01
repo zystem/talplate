@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Releases carry `LICENSE`, an SBOM (CycloneDX) and an OpenVEX document.
+- Project documents: contributing, governance, conduct, roadmap, architecture,
+  threat model, assurance case, security policies, verification, upgrading.
+- CI: `staticcheck`, a coverage limit, CodeQL, a sign-off check; Dependabot.
+
 ## 0.2.1 - 2026-12-01
 
 - SIGHUP and SIGQUIT also remove the temporary secrets; a closed output pipe no
