@@ -1,17 +1,36 @@
 # Security
 
-## Supported versions
-
-The latest release. Fixes are not made for older ones.
-
 ## Report a vulnerability
 
 Use **Report a vulnerability** on the
 [Security tab](https://github.com/zystem/talplate/security) of the repository.
-Do not open a public issue for it. Never attach real secrets, inventories or
-machine configs; a reproduction with a new `gensecret` bundle is enough.
+Do not put details of an unfixed problem into a public issue. Never attach real
+secrets, inventories or machine configs; a reproduction with a new `gensecret`
+bundle is enough. Say what you saw, with which version, and how to see it again.
 
-This is a project of one maintainer. There is no promised answer time.
+## Coordinated disclosure, and the timeframe
+
+- **Acknowledgement** within 7 days of a report; an assessment (confirmed, not
+  reproducible, not a vulnerability) within 14 days.
+- **Fix**: a confirmed problem is fixed and tested first; for high and critical
+  severity the target is a release within 30 days, for the rest the next release.
+  The reporter is told when the fix is ready.
+- **Disclosure**: after the fix is released, or after 90 days if no fix is
+  possible, whichever is first. It is then described in the changelog and in a
+  GitHub security advisory, with the reporter named if they wish. That is where
+  the data about vulnerabilities found is public.
+- This is a project of one maintainer: when the maintainer is away, answers take
+  longer. If there is no answer in 14 days, open a public issue **without
+  details** that asks for a security contact.
+
+## What is supported
+
+- **Scope**: the latest release and the head of `main`. Earlier releases get no
+  fix: update to the latest.
+- **Duration**: a release is supported until the next one is made.
+- **End of support**: the release notes of its successor replace it.
+- Verify a release: [docs/verifying-releases.md](docs/verifying-releases.md).
+  Policies: [docs/security-policies.md](docs/security-policies.md).
 
 ## What talplate trusts
 
@@ -35,7 +54,6 @@ This is a project of one maintainer. There is no promised answer time.
   see [the reference](docs/reference.md#secrets-in-messages).
 - A secrets bundle in clear text is only warned about.
 
-## Releases
+## More
 
-Built by GitHub Actions and signed with Sigstore: see
-[Install](README.md#install). `govulncheck` runs in CI.
+[Threat model](docs/threat-model.md), [assurance case](docs/assurance-case.md).

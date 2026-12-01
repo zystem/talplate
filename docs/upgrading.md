@@ -1,0 +1,16 @@
+# Upgrade talplate
+
+Replace the binary with the one of the new release and check it
+([verify](verifying-releases.md)). Then run `talplate gen`: `apply` and `upgrade`
+refuse configs whose inputs changed, and print what to do.
+
+Read [CHANGELOG.md](../CHANGELOG.md) for every release between yours and the new
+one. Before 1.0 a minor version may change the inventory or the output; the
+changelog says so and how to move.
+
+| From | To | To do |
+|---|---|---|
+| 0.2.0 | 0.2.1 | nothing; a `talosctl` next to an inventory is checked against its release at its first use, which needs the network once |
+| 0.1.0 | 0.2.0 | nothing |
+
+Only the latest release is supported: [SECURITY.md](../SECURITY.md).

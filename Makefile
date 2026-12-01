@@ -3,9 +3,17 @@
 TALOSCTL ?=
 GOTESTFLAGS ?=
 GOTESTSUM := go run gotest.tools/gotestsum@v1.12.3
-SUITES := root=. talplate=./internal/talplate checkjunit=./tools/checkjunit
+SUITES := root=. talplate=./internal/talplate checkjunit=./tools/checkjunit tools=./tools
 
-.PHONY: build test dist
+# Pinned tools, built with the toolchain of go.mod so that they can read it.
+TOOL := GOTOOLCHAIN=$$(go env GOVERSION) go run
+STATICCHECK := honnef.co/go/tools/cmd/staticcheck@v0.8.2
+GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.10.0
+CYCLONEDX := github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0
+# The least statement coverage, in percent.
+COVERAGE := 80
+
+.PHONY: build test lint vuln cover dist
 
 build:
 	CGO_ENABLED=0 go build -trimpath -o build/talplate .
@@ -18,7 +26,23 @@ dist:
 		CGO_ENABLED=0 GOOS=$${p%/*} GOARCH=$${p#*/} go build -trimpath \
 			-ldflags "-s -w -X main.version=$(VERSION)" -o build/dist/talplate-$${p%/*}-$${p#*/} . || exit 1; \
 	done
-	cd build/dist && sha256sum talplate-* > SHA256SUMS
+	cp LICENSE build/dist/LICENSE
+	$(TOOL) $(CYCLONEDX) mod -json -licenses -output build/dist/talplate.cdx.json
+	$(TOOL) $(GOVULNCHECK) -format openvex ./... > build/dist/talplate.openvex.json
+	cd build/dist && sha256sum talplate-* talplate.cdx.json talplate.openvex.json LICENSE > SHA256SUMS
+
+lint:
+	$(TOOL) $(STATICCHECK) -checks all ./...
+
+vuln:
+	$(TOOL) $(GOVULNCHECK) ./...
+
+# The statements of all packages that any test runs.
+cover:
+	@test -n "$(TALOSCTL)" || { echo "set TALOSCTL=/path/to/talosctl"; exit 1; }
+	mkdir -p build
+	TALOSCTL="$(abspath $(TALOSCTL))" go test -count=1 -coverpkg=./... -coverprofile=build/cover.out ./...
+	go tool cover -func=build/cover.out | sh tools/min-coverage.sh $(COVERAGE)
 
 # Each test program writes a JUnit file. go test's exit code is the verdict, and
 # checkjunit also fails on a missing, cut, empty or partly skipped result.

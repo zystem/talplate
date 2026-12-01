@@ -89,24 +89,13 @@ Next: change `demo/patches/all.yaml` and run `gen` again, then read the
 | `make build` in this repository; the binary is `build/talplate` | working on talplate |
 
 Binaries are built for Linux and macOS, amd64 and arm64. Only linux/amd64 was
-tested. A release is built and signed by its GitHub Actions workflow with
-[Sigstore](https://www.sigstore.dev/) (no long-lived key). Download the binary,
-`SHA256SUMS` and `SHA256SUMS.sigstore.json`, then check the signature with
-[cosign](https://github.com/sigstore/cosign) (set `V` to the release):
+tested. A binary is one file: to install it, [verify it](docs/verifying-releases.md),
+then
 
-    V=v0.2.1
-    cosign verify-blob --bundle SHA256SUMS.sigstore.json \
-      --certificate-identity "https://github.com/zystem/talplate/.github/workflows/release.yml@refs/tags/$V" \
-      --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
-    Verified OK
+    install -m 755 talplate-linux-amd64 ~/.local/bin/talplate
 
-and the binary against the checksums:
-
-    sha256sum --ignore-missing -c SHA256SUMS
-    talplate-linux-amd64: OK
-
-With the GitHub CLI, `gh attestation verify talplate-linux-amd64 --repo zystem/talplate`
-checks where a binary was built.
+and to uninstall it, delete that file. New version:
+[upgrading](docs/upgrading.md).
 
 ## Words
 
@@ -122,17 +111,17 @@ checks where a binary was built.
 
 See [docs/README.md](docs/README.md).
 
+## Questions, bugs, contributions
+
+Bugs and ideas: [issues](https://github.com/zystem/talplate/issues). Changes:
+[CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).
+
 ## Status
 
-2026-12-01: the tests pass with `talosctl` 1.6.0, 1.7.6, 1.8.4, 1.9.6, 1.10.6, 1.11.6,
-1.12.12, 1.13.12, 1.14.2 and 1.14.7, `sops` 3.7.3 and Go 1.24.2 on
-Linux. The generated configs pass `talosctl validate --strict`. **They have not
-been applied to a node.**
-The download of `talosctl` v1.14.2 from GitHub was run once the same day on
-linux/amd64; the tests themselves use a local test server.
-
-With Go 1.27.4 on the same day the tests were run with `talosctl` 1.6.0 and
-1.14.7.
+2026-12-01: the tests pass in CI with `talosctl` 1.6.0 to 1.14.7 on Linux, and
+the generated configs pass `talosctl validate --strict`. Configs for two of
+the maintainer's clusters were compared with their nodes with
+`apply-config --dry-run`.
 
 ## License
 
