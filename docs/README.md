@@ -10,3 +10,4 @@
 | get a short answer | [FAQ](faq.md) | explanation |
 | understand why it is built this way | [design](design.md) | explanation |
 | change the code | [contributing](contributing.md) | how-to |
+| report a vulnerability, know what is trusted | [security](../SECURITY.md) | explanation |

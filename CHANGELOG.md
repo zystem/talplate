@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- SIGHUP and SIGQUIT also remove the temporary secrets; a closed output pipe no
+  longer kills a run before that.
+- The `talosctl` next to the inventory is checked against its release before it
+  is run.
+- `golang.org/x/crypto` updated; `govulncheck` runs in CI. `SECURITY.md`.
+
 ## 0.2.0 - 2026-12-01
 
 - `kubernetesVersion` is optional; without it `talosctl` chooses and `gen` says

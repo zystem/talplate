@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -25,6 +26,8 @@ func run(ctx context.Context, name string, args ...string) ([]byte, error) {
 func runIn(ctx context.Context, dir, name string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir = dir
+	// After a cancel, do not wait for ever for a grandchild that holds a pipe.
+	cmd.WaitDelay = 5 * time.Second
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
@@ -72,6 +75,13 @@ func talosctlVersion(ctx context.Context, path string) (string, error) {
 func (inv *Inventory) checkTalosctl(ctx context.Context, log io.Writer) error {
 	if !inv.findTalosctl(ctx) {
 		if err := inv.download(ctx, log); err != nil {
+			return err
+		}
+	}
+	// A file next to the inventory is checked before it is run: it may have been
+	// changed, or have come with the directory.
+	if inv.Talosctl == "" && inv.TalosctlPath() == inv.localTalosctl() {
+		if err := inv.verifyLocal(ctx); err != nil {
 			return err
 		}
 	}

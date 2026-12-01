@@ -14,7 +14,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/zystem/talplate/internal/talplate"
 )
@@ -204,5 +206,116 @@ func TestReadmeTryIt(t *testing.T) {
 		if string(out) != p[2] {
 			t.Errorf("%sprints:\n%sthe README shows:\n%s", p[1], out, p[2])
 		}
+	}
+}
+
+// A run that is ended from outside removes its temporary directory, which holds
+// the decrypted secrets.
+func TestSignalsRemoveTemporaryFiles(t *testing.T) {
+	work, bin := t.TempDir(), filepath.Join(t.TempDir(), "talplate")
+	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	started := filepath.Join(work, "started")
+	// Answers "version", then hangs in "gen config" after saying that it started.
+	write := func(name, content string, mode os.FileMode) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(work, name), []byte(content), mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("talosctl", "#!/bin/sh\nif [ \"$1\" = version ]; then printf 'Tag: v1.14.7\\n'; exit 0; fi\n: > "+started+"\nexec sleep 60\n", 0o755)
+	write("secrets.yaml", "cluster: {secret: do-not-leave-me}\n", 0o600)
+	write("talplate.yaml", `schemaVersion: 1
+clusterName: t
+endpoint: https://192.0.2.10:6443
+talosVersion: v1.14.7
+talosctl: ./talosctl
+secretsFile: secrets.yaml
+nodes:
+  - {name: cp, address: 192.0.2.11, role: controlplane}
+`, 0o600)
+
+	for _, sig := range []syscall.Signal{syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT} {
+		os.Remove(started)
+		tmp := t.TempDir()
+		cmd := exec.Command(bin, "gen", "-c", filepath.Join(work, "talplate.yaml"))
+		cmd.Env = append(os.Environ(), "TMPDIR="+tmp)
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		deadline := time.Now().Add(20 * time.Second)
+		for {
+			if _, err := os.Stat(started); err == nil {
+				break
+			}
+			if time.Now().After(deadline) {
+				cmd.Process.Kill()
+				t.Fatalf("%v: talosctl did not start", sig)
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		if left, _ := filepath.Glob(filepath.Join(tmp, "talplate-*", "secrets.yaml")); len(left) != 1 {
+			t.Errorf("%v: expected the secrets in the temporary directory, found %v", sig, left)
+		}
+		if err := cmd.Process.Signal(sig); err != nil {
+			t.Fatal(err)
+		}
+		cmd.Wait()
+		if left, _ := os.ReadDir(tmp); len(left) != 0 {
+			t.Errorf("%v: left %v", sig, left)
+		}
+		if code := cmd.ProcessState.ExitCode(); code != 1 {
+			t.Errorf("%v: exit %d", sig, code)
+		}
+	}
+}
+
+// A reader that goes away ("talplate gen | head") must not kill the run before
+// it has removed its temporary directory.
+func TestClosedOutput(t *testing.T) {
+	talosctl, err := filepath.Abs(os.Getenv("TALOSCTL"))
+	if err != nil || os.Getenv("TALOSCTL") == "" {
+		t.Fatal("set TALOSCTL to a talosctl binary")
+	}
+	work, bin := t.TempDir(), filepath.Join(t.TempDir(), "talplate")
+	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	version, err := exec.Command(talosctl, "version", "--client").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tag := regexp.MustCompile(`Tag:\s*(\S+)`).FindSubmatch(version)
+	if tag == nil {
+		t.Fatalf("no version in %s", version)
+	}
+	inventory := "schemaVersion: 1\nclusterName: t\nendpoint: https://192.0.2.10:6443\ntalosVersion: " + string(tag[1]) +
+		"\ntalosctl: " + talosctl + "\nsecretsFile: secrets.yaml\nnodes:\n  - {name: cp, address: 192.0.2.11, role: controlplane}\n"
+	path := filepath.Join(work, "talplate.yaml")
+	if err := os.WriteFile(path, []byte(inventory), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command(bin, "gensecret", "-c", path).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	tmp := t.TempDir()
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	read.Close()
+	defer write.Close()
+	cmd := exec.Command(bin, "gen", "-c", path)
+	cmd.Env = append(os.Environ(), "TMPDIR="+tmp)
+	cmd.Stdout, cmd.Stderr = write, write
+	if err := cmd.Run(); err != nil {
+		t.Errorf("gen with a closed output: %v", err)
+	}
+	if left, _ := os.ReadDir(tmp); len(left) != 0 {
+		t.Errorf("left %v", left)
+	}
+	if _, err := os.Stat(filepath.Join(work, "clusterconfig", "t-cp.yaml")); err != nil {
+		t.Error(err)
 	}
 }

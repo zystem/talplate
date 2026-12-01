@@ -58,6 +58,8 @@
 | `versionContract vX is newer than talosVersion vY` (`is newer than talosVersion`) | a format `talosctl` does not know | lower it |
 | `<redacted>` in a message | a value was hidden | read the file named in the message |
 | `warning: <file> is not encrypted and holds all keys of the cluster; ...` | the secrets bundle is in clear text (from `gensecret` and from every `gen`) | encrypt it with the `sops` command that follows; talplate reads it under the same name |
+| `<file> is not the talosctl of release vX (SHA-256 ..., expected ...); it was not run: remove it, or set talosctl in the inventory` (`); it was not run: remove it, or set talosctl in the inventory`) | the file next to the inventory was changed or is another program | find out why; then remove it |
+| `cannot check <file>: ...; to use it anyway set talosctl in the inventory` (`; to use it anyway set talosctl in the inventory`) | unknown file and the release cannot be asked | get the network back, or name the file with `talosctl:` if you trust it |
 | `nothing was written` | one or more nodes failed; the lines below say which | fix them, run again |
 | `the rendered patch is not valid YAML` | the template made bad YAML | check indentation and quoting |
 | `the rendered patch is not a mapping (JSON patches are not supported)` | a list at the top | write a strategic merge patch |
