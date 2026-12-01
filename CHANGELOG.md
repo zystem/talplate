@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 - 2026-12-01
 
 - SIGHUP and SIGQUIT also remove the temporary secrets; a closed output pipe no
   longer kills a run before that.
