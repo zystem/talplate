@@ -144,7 +144,10 @@ When the inventory has no `talosctl` key, `gen` and `gensecret` use, in this ord
    `/talosctl-v*` to the `.gitignore` there.
 
 The file is kept only when its SHA-256 is the one in `sha256sum.txt` of the same
-release. That finds a broken download; it does not protect against a release
+release. **Before every use** the file next to the inventory is checked again: a
+changed file is not run. The checksum is remembered in your cache directory
+(`talplate/<version>/` under `~/.cache` on Linux); a file with no remembered
+checksum is checked against the release once, which needs the network. That finds a broken download; it does not protect against a release
 that was changed on GitHub (signatures are not checked). `HTTPS_PROXY` is
 honoured. To never download, set `talosctl`. `apply` never downloads.
 

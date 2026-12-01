@@ -32,7 +32,12 @@ Commands:
 `
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	// Every way a run is ended must pass through the deferred removal of the
+	// temporary directory, which holds decrypted secrets: also a closed terminal
+	// (SIGHUP). SIGPIPE is ignored so that a closed pipe is a write error and
+	// does not kill the process.
+	signal.Ignore(syscall.SIGPIPE)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT)
 	code := run(ctx, os.Args[1:], os.Stdout, os.Stderr)
 	stop()
 	os.Exit(code)

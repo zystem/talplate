@@ -101,8 +101,69 @@ func (inv *Inventory) download(ctx context.Context, log io.Writer) error {
 	if err := os.Rename(f.Name(), target); err != nil {
 		return err
 	}
+	inv.remember(asset, want)
 	fmt.Fprintf(log, "wrote %s\n", inv.display(target))
 	inv.found = target
+	return nil
+}
+
+// The checksums of releases are remembered in the cache directory of the user,
+// not next to the inventory: whoever can place a talosctl there could place a
+// checksum with it.
+func (inv *Inventory) sumFile(asset string) (string, error) {
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(cache, "talplate", inv.TalosVersion, asset+".sha256"), nil
+}
+
+// remember stores a checksum. A failure only means that the release is asked
+// again the next time.
+func (inv *Inventory) remember(asset, sum string) {
+	file, err := inv.sumFile(asset)
+	if err != nil || os.MkdirAll(filepath.Dir(file), 0o700) != nil {
+		return
+	}
+	_ = os.WriteFile(file, []byte(sum+"\n"), 0o600)
+}
+
+// verifyLocal checks the SHA-256 of the talosctl next to the inventory against
+// the one of its release.
+func (inv *Inventory) verifyLocal(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	asset := assetName(runtime.GOOS, runtime.GOARCH)
+	path := inv.localTalosctl()
+
+	var want string
+	if file, err := inv.sumFile(asset); err == nil {
+		if data, err := os.ReadFile(file); err == nil {
+			want = strings.TrimSpace(string(data))
+		}
+	}
+	fresh := want == ""
+	if fresh {
+		var err error
+		if want, err = checksum(ctx, releases+"/"+inv.TalosVersion+"/sha256sum.txt", asset); err != nil {
+			return fmt.Errorf("cannot check %s: %w; to use it anyway set talosctl in the inventory", inv.display(path), err)
+		}
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	sum := sha256.New()
+	if _, err := io.Copy(sum, f); err != nil {
+		return err
+	}
+	if got := hex.EncodeToString(sum.Sum(nil)); got != want {
+		return fmt.Errorf("%s is not the talosctl of release %s (SHA-256 %s, expected %s); it was not run: remove it, or set talosctl in the inventory", inv.display(path), inv.TalosVersion, got, want)
+	}
+	if fresh {
+		inv.remember(asset, want)
+	}
 	return nil
 }
 

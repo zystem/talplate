@@ -39,6 +39,9 @@ func TestDownload(t *testing.T) {
 	defer func() { releases = old }()
 	// No talosctl in PATH, so that a download is needed.
 	t.Setenv("PATH", t.TempDir())
+	// The remembered checksums must not be those of the user.
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
 
 	newInventory := func() *Inventory {
 		dir := t.TempDir()
@@ -90,6 +93,52 @@ func TestDownload(t *testing.T) {
 	if requests != before {
 		t.Errorf("%d new requests", requests-before)
 	}
+
+	// A changed file is not run. It writes a mark if it is.
+	mark := filepath.Join(inv.Dir, "ran")
+	evil := []byte("#!/bin/sh\n: > " + mark + "\nprintf 'Client:\\n\\tTag:         v1.14.7\\n'\n")
+	if err := os.WriteFile(inv.localTalosctl(), evil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	notRun := func(name string, i *Inventory, want string) {
+		t.Helper()
+		err := i.checkTalosctl(context.Background(), &log)
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: error = %v, want %q", name, err, want)
+		}
+		if _, err := os.Stat(mark); !os.IsNotExist(err) {
+			t.Errorf("%s: the file was run", name)
+		}
+	}
+	notRun("changed", &Inventory{TalosVersion: "v1.14.7", Dir: inv.Dir}, "it was not run")
+
+	// With no remembered checksum the release is asked: a file that came with the
+	// directory is refused too, and a good one is accepted once.
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	notRun("shipped", &Inventory{TalosVersion: "v1.14.7", Dir: inv.Dir}, "it was not run")
+	if err := os.WriteFile(inv.localTalosctl(), script, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	before = requests
+	for range 2 {
+		if err := (&Inventory{TalosVersion: "v1.14.7", Dir: inv.Dir}).checkTalosctl(context.Background(), &log); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if requests != before+1 {
+		t.Errorf("%d requests for one unknown file", requests-before)
+	}
+
+	// Without the release nothing unknown is run.
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	releases = "http://127.0.0.1:1"
+	if err := os.WriteFile(inv.localTalosctl(), evil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	notRun("offline", &Inventory{TalosVersion: "v1.14.7", Dir: inv.Dir}, "set talosctl in the inventory")
+	releases = server.URL
 
 	// A version the server does not have.
 	missing := newInventory()
