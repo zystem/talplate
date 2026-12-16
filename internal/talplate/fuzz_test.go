@@ -40,7 +40,7 @@ func FuzzLoadInventory(f *testing.F) {
 func FuzzRender(f *testing.F) {
 	f.Add("machine:\n  type: {{ .MachineConfig.MachineType }}\n")
 	f.Add("{{ .Vars.missing }}")
-	f.Add("{{ range $i := until 3 }}- {{ $i }}\n{{ end }}")
+	f.Add("{{ range $i := list 1 2 3 }}- {{ $i }}\n{{ end }}")
 	f.Add("{{ .Docs.HostnameConfig.hostname | default \"x\" | quote }}")
 	f.Add("{{ ")
 	f.Fuzz(func(t *testing.T, text string) {
@@ -134,7 +134,6 @@ func FuzzSameTalosconfig(f *testing.F) {
 func FuzzRedact(f *testing.F) {
 	f.Add("hunter2hunter2", "line 3: cannot decode !!str `hunter2hunter2` into int")
 	f.Add("abcdefabcdef", "abcdefabcdef abcdefabcdef")
-	f.Add("<redacted>", "x")
 	f.Fuzz(func(t *testing.T, secret, message string) {
 		if len(secret) < shortest || strings.Contains(message, "<redacted>") || strings.Contains(secret, masked) {
 			t.Skip()
