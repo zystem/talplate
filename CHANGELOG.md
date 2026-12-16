@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Security policies: the Scorecard checks that are accepted below 10, with reasons.
 - Fuzz targets for the inventory, the patch templates, the base config, the release
   checksums, the talosconfig and the redaction of errors; a weekly long run in CI.
 - Releases carry the build provenance of each binary as `<binary>.intoto.jsonl`; the
