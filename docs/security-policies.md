@@ -11,7 +11,10 @@ release. Licenses must be permissive (MIT, BSD, Apache-2.0, ISC, MPL-2.0).
 
 ## Findings in dependencies (software composition analysis)
 
-Tools: `govulncheck` on every push and pull request, Dependabot.
+Tools: `govulncheck` on every push and pull request and every day
+(`.github/workflows/govulncheck.yml`), Dependabot. OpenSSF Scorecard runs on
+every push to `main` and every week (`.github/workflows/scorecard.yml`); its
+result goes to code scanning.
 
 | Severity | A fix exists | No fix exists |
 |---|---|---|
