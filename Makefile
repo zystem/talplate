@@ -3,7 +3,7 @@
 TALOSCTL ?=
 GOTESTFLAGS ?=
 GOTESTSUM := go run gotest.tools/gotestsum@v1.12.3
-SUITES := root=. talplate=./internal/talplate checkjunit=./tools/checkjunit tools=./tools
+SUITES := root=. talplate=./internal/talplate checkjunit=./tools/checkjunit tools=./tools provenance=./tools/provenance
 
 # Pinned tools, built with the toolchain of go.mod so that they can read it.
 TOOL := GOTOOLCHAIN=$$(go env GOVERSION) go run

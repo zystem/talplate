@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Releases carry the build provenance of each binary as `<binary>.intoto.jsonl`; the
+  release job verifies every binary with `gh attestation verify` and fails if it fails.
+- Scorecard and a daily `govulncheck` run; Go toolchain 1.27.5.
 - Releases carry `LICENSE`, an SBOM (CycloneDX) and an OpenVEX document.
 - Project documents: contributing, governance, conduct, roadmap, architecture,
   threat model, assurance case, security policies, verification, upgrading.
