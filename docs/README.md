@@ -9,6 +9,7 @@
 | use it for a real cluster | [production checklist](production.md) | how-to |
 | get a short answer | [FAQ](faq.md) | explanation |
 | understand why it is built this way | [design](design.md) | explanation |
+| run the fuzz targets, see what they cover | [fuzzing](fuzzing.md) | how-to |
 | change the code | [contributing](../CONTRIBUTING.md) | how-to |
 | check a download | [verify a release](verifying-releases.md) | how-to |
 | move to a new version | [upgrading](upgrading.md) | how-to |
