@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fuzz targets for the inventory, the patch templates, the base config, the release
+  checksums, the talosconfig and the redaction of errors; a weekly long run in CI.
 - Releases carry the build provenance of each binary as `<binary>.intoto.jsonl`; the
   release job verifies every binary with `gh attestation verify` and fails if it fails.
 - Scorecard and a daily `govulncheck` run; Go toolchain 1.27.5.

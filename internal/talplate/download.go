@@ -190,7 +190,18 @@ func checksum(ctx context.Context, url, name string) (string, error) {
 		return "", err
 	}
 	defer body.Close()
-	lines := bufio.NewScanner(io.LimitReader(body, 1<<20))
+	sum, err := findSum(body, name)
+	if errors.Is(err, errNoSum) {
+		return "", fmt.Errorf("%s has no checksum for %s", url, name)
+	}
+	return sum, err
+}
+
+var errNoSum = errors.New("no checksum")
+
+// findSum reads at most 1 MiB of a sha256sum.txt and returns the checksum of name.
+func findSum(r io.Reader, name string) (string, error) {
+	lines := bufio.NewScanner(io.LimitReader(r, 1<<20))
 	for lines.Scan() {
 		// Releases up to 1.7 name the files with their build directory.
 		if f := strings.Fields(lines.Text()); len(f) == 2 && strings.TrimPrefix(f[1], "_out/") == name && len(f[0]) == 2*sha256.Size {
@@ -200,5 +211,5 @@ func checksum(ctx context.Context, url, name string) (string, error) {
 	if err := lines.Err(); err != nil {
 		return "", err
 	}
-	return "", fmt.Errorf("%s has no checksum for %s", url, name)
+	return "", errNoSum
 }

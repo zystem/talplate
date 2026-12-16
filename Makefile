@@ -13,7 +13,7 @@ CYCLONEDX := github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0
 # The least statement coverage, in percent.
 COVERAGE := 80
 
-.PHONY: build test lint vuln cover dist
+.PHONY: build test lint vuln cover dist fuzz
 
 build:
 	CGO_ENABLED=0 go build -trimpath -o build/talplate .
@@ -30,6 +30,16 @@ dist:
 	$(TOOL) $(CYCLONEDX) mod -json -licenses -output build/dist/talplate.cdx.json
 	$(TOOL) $(GOVULNCHECK) -format openvex ./... > build/dist/talplate.openvex.json
 	cd build/dist && sha256sum talplate-* talplate.cdx.json talplate.openvex.json LICENSE > SHA256SUMS
+
+# One fuzz target: make fuzz TARGET=FuzzRender FUZZTIME=60s. The seeds and the saved
+# crashes run as tests first; the result is a JUnit file that checkjunit reads. A
+# crash is written to internal/talplate/testdata/fuzz/ and is kept as a regression test.
+FUZZTIME ?= 60s
+fuzz:
+	@test -n "$(TARGET)" || { echo "set TARGET=FuzzXxx"; exit 1; }
+	mkdir -p build
+	$(GOTESTSUM) --junitfile build/fuzz-$(TARGET).xml -- -count=1 -timeout 3h -run '^$(TARGET)$$' -fuzz '^$(TARGET)$$' -fuzztime $(FUZZTIME) ./internal/talplate
+	go run ./tools/checkjunit build/fuzz-$(TARGET).xml
 
 lint:
 	$(TOOL) $(STATICCHECK) -checks all ./...
