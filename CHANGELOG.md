@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Templates are hermetic**: sprig's `env`, `expandenv`, `getHostByName`, the date
+  functions (`now`, `date`, ...) and the random ones (`randAlphaNum`, `uuidv4`, ...)
+  are no longer defined. A template that used one fails with "not defined".
 - `golangci-lint` v2.16.0 in CI (`.golangci.yml`, `make golangci`); `Generate` and the
   inventory check are split into smaller functions, no change of behaviour.
 - Security policies: the Scorecard checks that are accepted below 10, with reasons.

@@ -262,7 +262,14 @@ Go [text/template](https://pkg.go.dev/text/template) with the
 exist is an error. To test for an optional variable:
 `{{ if hasKey .Vars "x" }}`.
 
-**A template is code**: sprig's `env` can read your environment. Do not render
+Only the repeatable functions of sprig are there. These are **not defined**, and a
+template that uses one fails with "function ... not defined": `env`, `expandenv`
+(the environment of the process), `getHostByName` (DNS), `now`, `date`,
+`dateInZone`, `dateModify`, `date_in_zone`, `date_modify`, `htmlDate`,
+`htmlDateInZone` (the clock), `randAlphaNum`, `randAlpha`, `randAscii`,
+`randNumeric`, `randBytes`, `uuidv4` (random values). So a template cannot read
+the environment of a CI job, and the same inventory gives the same configs. A
+template is still code: it can use anything else in sprig, so do not render
 patches you have not read.
 
 | Name | Value |

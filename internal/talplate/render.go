@@ -57,9 +57,11 @@ func (inv *Inventory) templateData(n Node, vars, docs map[string]any) map[string
 	}
 }
 
-// Render executes one patch template.
+// Render executes one patch template. Only the repeatable functions of sprig are
+// there: no env, no clock, no random values, no DNS. A template can then not read
+// the environment of the process, and the same inventory gives the same configs.
 func Render(name string, text []byte, data map[string]any) ([]byte, error) {
-	t, err := template.New(name).Funcs(sprig.TxtFuncMap()).Option("missingkey=error").Parse(string(text))
+	t, err := template.New(name).Funcs(sprig.HermeticTxtFuncMap()).Option("missingkey=error").Parse(string(text))
 	if err != nil {
 		return nil, err
 	}

@@ -46,7 +46,7 @@ func FuzzRender(f *testing.F) {
 	f.Fuzz(func(t *testing.T, text string) {
 		// Functions that run for ever or take memory in proportion to a number
 		// are a finding of their own; the fuzzer is not asked to find them again.
-		if strings.Contains(text, "until") || strings.Contains(text, "repeat") || strings.Contains(text, "rand") ||
+		if strings.Contains(text, "until") || strings.Contains(text, "repeat") ||
 			strings.Contains(text, "Pass") || strings.Contains(text, "Key") || strings.Contains(text, "Cert") || strings.Contains(text, "CA") {
 			t.Skip()
 		}
