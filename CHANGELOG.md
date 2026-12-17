@@ -14,6 +14,8 @@
   checksums, the talosconfig and the redaction of errors; a weekly long run in CI.
 - Releases carry the build provenance of each binary as `<binary>.intoto.jsonl`; the
   release job verifies every binary with `gh attestation verify` and fails if it fails.
+- The checksum of a downloaded `talosctl` is read strictly: a SHA-256 in hex, then a space
+  or a tab, then the file name (found by the fuzz run on this release).
 - Scorecard and a daily `govulncheck` run; Go toolchain 1.27.5.
 - Releases carry `LICENSE`, an SBOM (CycloneDX) and an OpenVEX document.
 - Project documents: contributing, governance, conduct, roadmap, architecture,
