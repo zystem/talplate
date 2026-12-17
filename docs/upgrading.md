@@ -10,6 +10,7 @@ changelog says so and how to move.
 
 | From | To | To do |
 |---|---|---|
+| 0.2.1 | 0.3.0 | patch templates are hermetic: a template that uses `env`, `expandenv`, `getHostByName`, `now`, `date` or a `rand*` function or `uuidv4` now fails with "not defined"; put such a value in `vars` ([migrate](migrate.md)) |
 | 0.2.0 | 0.2.1 | nothing; a `talosctl` next to an inventory is checked against its release at its first use, which needs the network once |
 | 0.1.0 | 0.2.0 | nothing |
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-17
+
 - **Templates are hermetic**: sprig's `env`, `expandenv`, `getHostByName`, the date
   functions (`now`, `date`, ...) and the random ones (`randAlphaNum`, `uuidv4`, ...)
   are no longer defined. A template that used one fails with "not defined".
