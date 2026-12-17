@@ -23,7 +23,7 @@ import (
 
 func doc(t *testing.T, path string) string {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,10 +161,10 @@ func TestReadmeTryIt(t *testing.T) {
 	if err := os.Symlink(talosctl, filepath.Join(bin, "talosctl")); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := exec.Command("go", "build", "-o", filepath.Join(bin, "talplate"), ".").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", filepath.Join(bin, "talplate"), ".").CombinedOutput(); err != nil { //nolint:gosec // G204: a program with an argument list, never a shell
 		t.Fatalf("%v: %s", err, out)
 	}
-	version, err := exec.Command(talosctl, "version", "--client").Output()
+	version, err := exec.Command(talosctl, "version", "--client").Output() //nolint:gosec // G204: a program with an argument list, never a shell
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,15 +188,15 @@ func TestReadmeTryIt(t *testing.T) {
 	if !strings.Contains(text, pinned) {
 		t.Fatalf("the demo no longer says %q", pinned)
 	}
-	if err := os.WriteFile(demo, []byte(strings.Replace(text, pinned, "talos: "+string(tag[1])+" ", 1)), 0o644); err != nil {
+	if err := os.WriteFile(demo, []byte(strings.Replace(text, pinned, "talos: "+string(tag[1])+" ", 1)), 0o600); err != nil { //nolint:gosec // G703: the path is in the test's own temporary copy
 		t.Fatal(err)
 	}
 	// Left over when someone ran the demo inside the repository.
-	os.Remove(filepath.Join(work, "examples", "demo", "secrets.yaml"))
-	os.RemoveAll(filepath.Join(work, "examples", "demo", "clusterconfig"))
+	_ = os.Remove(filepath.Join(work, "examples", "demo", "secrets.yaml"))
+	_ = os.RemoveAll(filepath.Join(work, "examples", "demo", "clusterconfig"))
 
 	for _, p := range pairs {
-		cmd := exec.Command("sh", "-ec", p[1])
+		cmd := exec.Command("sh", "-ec", p[1]) //nolint:gosec // G204: a program with an argument list, never a shell
 		cmd.Dir = work
 		cmd.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 		out, err := cmd.CombinedOutput()
@@ -213,7 +213,7 @@ func TestReadmeTryIt(t *testing.T) {
 // the decrypted secrets.
 func TestSignalsRemoveTemporaryFiles(t *testing.T) {
 	work, bin := t.TempDir(), filepath.Join(t.TempDir(), "talplate")
-	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil { //nolint:gosec // G204: a program with an argument list, never a shell
 		t.Fatalf("%v: %s", err, out)
 	}
 	started := filepath.Join(work, "started")
@@ -237,9 +237,9 @@ nodes:
 `, 0o600)
 
 	for _, sig := range []syscall.Signal{syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT} {
-		os.Remove(started)
+		_ = os.Remove(started)
 		tmp := t.TempDir()
-		cmd := exec.Command(bin, "gen", "-c", filepath.Join(work, "talplate.yaml"))
+		cmd := exec.Command(bin, "gen", "-c", filepath.Join(work, "talplate.yaml")) //nolint:gosec // G204: a program with an argument list, never a shell
 		cmd.Env = append(os.Environ(), "TMPDIR="+tmp)
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
@@ -250,7 +250,7 @@ nodes:
 				break
 			}
 			if time.Now().After(deadline) {
-				cmd.Process.Kill()
+				_ = cmd.Process.Kill()
 				t.Fatalf("%v: talosctl did not start", sig)
 			}
 			time.Sleep(20 * time.Millisecond)
@@ -261,7 +261,7 @@ nodes:
 		if err := cmd.Process.Signal(sig); err != nil {
 			t.Fatal(err)
 		}
-		cmd.Wait()
+		_ = cmd.Wait()
 		if left, _ := os.ReadDir(tmp); len(left) != 0 {
 			t.Errorf("%v: left %v", sig, left)
 		}
@@ -279,10 +279,10 @@ func TestClosedOutput(t *testing.T) {
 		t.Fatal("set TALOSCTL to a talosctl binary")
 	}
 	work, bin := t.TempDir(), filepath.Join(t.TempDir(), "talplate")
-	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil { //nolint:gosec // G204: a program with an argument list, never a shell
 		t.Fatalf("%v: %s", err, out)
 	}
-	version, err := exec.Command(talosctl, "version", "--client").Output()
+	version, err := exec.Command(talosctl, "version", "--client").Output() //nolint:gosec // G204: a program with an argument list, never a shell
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -293,10 +293,10 @@ func TestClosedOutput(t *testing.T) {
 	inventory := "schemaVersion: 1\nclusterName: t\nendpoint: https://192.0.2.10:6443\ntalosVersion: " + string(tag[1]) +
 		"\ntalosctl: " + talosctl + "\nsecretsFile: secrets.yaml\nnodes:\n  - {name: cp, address: 192.0.2.11, role: controlplane}\n"
 	path := filepath.Join(work, "talplate.yaml")
-	if err := os.WriteFile(path, []byte(inventory), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(inventory), 0o600); err != nil { //nolint:gosec // G703: the path is made from the cache directory and the validated talosVersion, or from the test's own temporary directory
 		t.Fatal(err)
 	}
-	if out, err := exec.Command(bin, "gensecret", "-c", path).CombinedOutput(); err != nil {
+	if out, err := exec.Command(bin, "gensecret", "-c", path).CombinedOutput(); err != nil { //nolint:gosec // G204: a program with an argument list, never a shell
 		t.Fatalf("%v: %s", err, out)
 	}
 	tmp := t.TempDir()
@@ -304,9 +304,9 @@ func TestClosedOutput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	read.Close()
-	defer write.Close()
-	cmd := exec.Command(bin, "gen", "-c", path)
+	_ = read.Close()
+	defer func() { _ = write.Close() }()
+	cmd := exec.Command(bin, "gen", "-c", path) //nolint:gosec // G204: a program with an argument list, never a shell
 	cmd.Env = append(os.Environ(), "TMPDIR="+tmp)
 	cmd.Stdout, cmd.Stderr = write, write
 	if err := cmd.Run(); err != nil {

@@ -79,17 +79,17 @@ func (inv *Inventory) download(ctx context.Context, log io.Writer) error {
 	if err := ignore(filepath.Join(inv.Dir, ".gitignore"), "/talosctl-v*"); err != nil {
 		return err
 	}
-	fmt.Fprintf(log, "downloading %s\n", base+asset)
+	_, _ = fmt.Fprintf(log, "downloading %s\n", base+asset)
 	body, err := get(ctx, base+asset)
 	if err != nil {
 		return err
 	}
-	defer body.Close()
+	defer func() { _ = body.Close() }()
 	f, err := os.CreateTemp(inv.Dir, ".talplate-*")
 	if err != nil {
 		return err
 	}
-	defer os.Remove(f.Name()) // fails after the rename, which is fine
+	defer func() { _ = os.Remove(f.Name()) }() // fails after the rename, which is fine
 	sum := sha256.New()
 	_, err = io.Copy(io.MultiWriter(f, sum), body)
 	if err := errors.Join(err, f.Chmod(0o755), f.Close()); err != nil {
@@ -102,7 +102,7 @@ func (inv *Inventory) download(ctx context.Context, log io.Writer) error {
 		return err
 	}
 	inv.remember(asset, want)
-	fmt.Fprintf(log, "wrote %s\n", inv.display(target))
+	_, _ = fmt.Fprintf(log, "wrote %s\n", inv.display(target))
 	inv.found = target
 	return nil
 }
@@ -125,7 +125,7 @@ func (inv *Inventory) remember(asset, sum string) {
 	if err != nil || os.MkdirAll(filepath.Dir(file), 0o700) != nil {
 		return
 	}
-	_ = os.WriteFile(file, []byte(sum+"\n"), 0o600)
+	_ = os.WriteFile(file, []byte(sum+"\n"), 0o600) //nolint:gosec // G703: the path is made from the cache directory and the validated talosVersion, or from the test's own temporary directory
 }
 
 // verifyLocal checks the SHA-256 of the talosctl next to the inventory against
@@ -138,7 +138,7 @@ func (inv *Inventory) verifyLocal(ctx context.Context) error {
 
 	var want string
 	if file, err := inv.sumFile(asset); err == nil {
-		if data, err := os.ReadFile(file); err == nil {
+		if data, err := os.ReadFile(file); err == nil { //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 			want = strings.TrimSpace(string(data))
 		}
 	}
@@ -149,11 +149,11 @@ func (inv *Inventory) verifyLocal(ctx context.Context) error {
 			return fmt.Errorf("cannot check %s: %w; to use it anyway set talosctl in the inventory", inv.display(path), err)
 		}
 	}
-	f, err := os.Open(path)
+	f, err := os.Open(path) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	sum := sha256.New()
 	if _, err := io.Copy(sum, f); err != nil {
 		return err
@@ -177,7 +177,7 @@ func get(ctx context.Context, url string) (io.ReadCloser, error) {
 		return nil, fmt.Errorf("download of talosctl: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		return nil, fmt.Errorf("download of talosctl: %s answered %s", url, resp.Status)
 	}
 	return resp.Body, nil
@@ -189,7 +189,7 @@ func checksum(ctx context.Context, url, name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer body.Close()
+	defer func() { _ = body.Close() }()
 	sum, err := findSum(body, name)
 	if errors.Is(err, errNoSum) {
 		return "", fmt.Errorf("%s has no checksum for %s", url, name)

@@ -90,7 +90,7 @@ func Load(ctx context.Context, path string) (result *Inventory, err error) {
 			err = inv.redact(err)
 		}
 	}()
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 	if err != nil {
 		return nil, err
 	}
@@ -175,6 +175,18 @@ func (inv *Inventory) check() error {
 	if inv.Endpoint != "" && !strings.HasPrefix(inv.Endpoint, "https://") {
 		add("endpoint %q must start with https://", inv.Endpoint)
 	}
+	inv.checkVersions(add)
+	for role := range inv.Roles {
+		if role != RoleControlPlane && role != RoleWorker {
+			add("roles: unknown role %q (controlplane or worker)", role)
+		}
+	}
+	inv.checkNodes(add)
+	return errors.Join(errs...)
+}
+
+// checkVersions checks talosVersion, versionContract and kubernetesVersion.
+func (inv *Inventory) checkVersions(add func(string, ...any)) {
 	if v := inv.TalosVersion; v != "" {
 		m := versionRe.FindStringSubmatch(v)
 		if m == nil {
@@ -197,11 +209,10 @@ func (inv *Inventory) check() error {
 	if v := inv.KubernetesVersion; v != "" && !kubeRe.MatchString(v) {
 		add("kubernetesVersion %q must look like v1.37.1", v)
 	}
-	for role := range inv.Roles {
-		if role != RoleControlPlane && role != RoleWorker {
-			add("roles: unknown role %q (controlplane or worker)", role)
-		}
-	}
+}
+
+// checkNodes checks the nodes one by one, and that there is a control plane.
+func (inv *Inventory) checkNodes(add func(string, ...any)) {
 	if len(inv.Nodes) == 0 {
 		add("nodes: at least one node is required")
 	}
@@ -249,7 +260,6 @@ func (inv *Inventory) check() error {
 	if len(inv.Nodes) > 0 && controlPlanes == 0 {
 		add("nodes: at least one control plane is required")
 	}
-	return errors.Join(errs...)
 }
 
 // newer reports whether major.minor a is after major.minor b.

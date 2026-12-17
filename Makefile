@@ -9,11 +9,12 @@ SUITES := root=. talplate=./internal/talplate checkjunit=./tools/checkjunit tool
 TOOL := GOTOOLCHAIN=$$(go env GOVERSION) go run
 STATICCHECK := honnef.co/go/tools/cmd/staticcheck@v0.8.2
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.10.0
+GOLANGCI := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 CYCLONEDX := github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0
 # The least statement coverage, in percent.
 COVERAGE := 80
 
-.PHONY: build test lint vuln cover dist fuzz
+.PHONY: build test lint golangci vuln cover dist fuzz
 
 build:
 	CGO_ENABLED=0 go build -trimpath -o build/talplate .
@@ -43,6 +44,10 @@ fuzz:
 
 lint:
 	$(TOOL) $(STATICCHECK) -checks all ./...
+
+# The linters are listed in .golangci.yml; a finding is mended, never switched off.
+golangci:
+	$(TOOL) $(GOLANGCI) run ./...
 
 vuln:
 	$(TOOL) $(GOVULNCHECK) ./...

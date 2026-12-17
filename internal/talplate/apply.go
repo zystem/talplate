@@ -79,7 +79,7 @@ func ApplyCommands(inv *Inventory, opt ApplyOptions, out io.Writer) error {
 		lines = append(lines, commandLine(args))
 	}
 	for _, l := range lines {
-		fmt.Fprintln(out, l)
+		_, _ = fmt.Fprintln(out, l)
 	}
 	return nil
 }

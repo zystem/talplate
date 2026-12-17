@@ -8,18 +8,18 @@ import (
 )
 
 func TestCheck(t *testing.T) {
-	const pass = `<testsuites><testsuite><testcase name="a"></testcase></testsuite></testsuites>`
+	const okResult = `<testsuites><testsuite><testcase name="a"></testcase></testsuite></testsuites>`
 	for name, c := range map[string]struct {
 		content string
 		want    result
 		ok      bool
 	}{
-		"pass":    {pass, result{Tests: 1}, true},
+		"pass":    {okResult, result{Tests: 1}, true},
 		"failure": {`<testsuites><testsuite><testcase><failure/></testcase></testsuite></testsuites>`, result{Tests: 1, Failures: 1}, false},
 		"error":   {`<testsuite><testcase><error/></testcase></testsuite>`, result{Tests: 1, Errors: 1}, false},
 		"skipped": {`<testsuite><testcase><skipped/></testcase></testsuite>`, result{Tests: 1, Skipped: 1}, false},
 		"empty":   {`<testsuites></testsuites>`, result{}, false},
-		"cut":     {pass[:40], result{}, false},
+		"cut":     {okResult[:40], result{}, false},
 		"other":   {`<html></html>`, result{}, false},
 		"nothing": {``, result{}, false},
 	} {

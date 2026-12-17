@@ -22,7 +22,7 @@ func TestCheckDCO(t *testing.T) {
 	dir := t.TempDir()
 	git := func(args ...string) {
 		t.Helper()
-		cmd := exec.Command("git", append([]string{"-c", "user.name=A", "-c", "user.email=a@example.com", "-c", "commit.gpgsign=false"}, args...)...)
+		cmd := exec.Command("git", append([]string{"-c", "user.name=A", "-c", "user.email=a@example.com", "-c", "commit.gpgsign=false"}, args...)...) //nolint:gosec // G204: a program with an argument list, never a shell
 		cmd.Dir = dir
 		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null")
 		if out, err := cmd.CombinedOutput(); err != nil {
@@ -30,7 +30,7 @@ func TestCheckDCO(t *testing.T) {
 		}
 	}
 	run := func(base string) error {
-		cmd := exec.Command("sh", check, base, "HEAD")
+		cmd := exec.Command("sh", check, base, "HEAD") //nolint:gosec // G204: a program with an argument list, never a shell
 		cmd.Dir = dir
 		return cmd.Run()
 	}
@@ -65,7 +65,7 @@ func TestMinCoverage(t *testing.T) {
 		"no total here\n":               false,
 		"":                              false,
 	} {
-		cmd := exec.Command("sh", check, "80")
+		cmd := exec.Command("sh", check, "80") //nolint:gosec // G204: a program with an argument list, never a shell
 		cmd.Stdin = strings.NewReader(input)
 		if err := cmd.Run(); (err == nil) != ok {
 			t.Errorf("%q: %v", input, err)

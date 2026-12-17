@@ -35,10 +35,18 @@ file without statements means that none was found when it was built.
 
 ## Findings of static analysis (SAST)
 
-Tools: `go vet`, `staticcheck` (all checks), CodeQL, on every push and pull
-request. A finding of `go vet` or `staticcheck` fails the build and is fixed
-before the merge. A CodeQL finding of high severity or above is fixed before the
-merge, others before the next release. Checks are not switched off to pass.
+Tools: `go vet`, `staticcheck` (all checks), `golangci-lint`, CodeQL, on every
+push and pull request. `golangci-lint` (v2.16.0, `make golangci`) runs the
+linters listed in `.golangci.yml`: `errcheck`, `govet`, `ineffassign`,
+`staticcheck`, `unused`, `gocyclo` (at most 30), `misspell`, `gosec` and the
+formatter `gofmt`. A finding of `go vet`, `staticcheck` or `golangci-lint` fails
+the build and is fixed before the merge. A `//nolint` needs its reason written
+next to it; the first run (2026-12-17) had 89 findings, which were mended in the
+code (two functions split, modes of test files tightened, errors of `Close` and
+of writes to the terminal handled) or marked with a reason (`gosec` G204 and G304
+for the files and programs the user names). A CodeQL finding of high severity or
+above is fixed before the merge, others before the next release. Checks are not
+switched off to pass.
 
 ## OpenSSF Scorecard: checks below 10 that are accepted
 

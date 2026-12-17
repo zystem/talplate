@@ -82,7 +82,7 @@ func write(t *testing.T, path, content string) {
 
 func read(t *testing.T, path string) string {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -552,10 +552,10 @@ func TestSops(t *testing.T) {
 	tool(t, "sops")
 	tool(t, "age-keygen")
 	key := filepath.Join(t.TempDir(), "key.txt")
-	if out, err := exec.Command("age-keygen", "-o", key).CombinedOutput(); err != nil {
+	if out, err := exec.Command("age-keygen", "-o", key).CombinedOutput(); err != nil { //nolint:gosec // G204: a program with an argument list, never a shell
 		t.Fatalf("%v: %s", err, out)
 	}
-	pub, err := exec.Command("age-keygen", "-y", key).Output()
+	pub, err := exec.Command("age-keygen", "-y", key).Output() //nolint:gosec // G204: a program with an argument list, never a shell
 	if err != nil {
 		t.Fatal(err)
 	}

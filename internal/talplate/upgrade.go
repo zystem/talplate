@@ -17,7 +17,7 @@ import (
 // installerImage reads the installer image of a generated machine config: from
 // UnattendedInstallConfig, or from machine.install in the older form.
 func installerImage(path string) (string, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 	if errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("%w; run \"talplate gen\" first", err)
 	} else if err != nil {
@@ -95,7 +95,7 @@ func UpgradeCommands(ctx context.Context, inv *Inventory, opt UpgradeOptions, ou
 		lines = append(lines, commandLine(args))
 	}
 	for _, l := range lines {
-		fmt.Fprintln(out, l)
+		_, _ = fmt.Fprintln(out, l)
 	}
 	return nil
 }

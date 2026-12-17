@@ -24,7 +24,7 @@ func run(ctx context.Context, name string, args ...string) ([]byte, error) {
 
 // runIn is run in a working directory; "" is the current one.
 func runIn(ctx context.Context, dir, name string, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, name, args...)
+	cmd := exec.CommandContext(ctx, name, args...) //nolint:gosec // G204: a program with an argument list, never a shell
 	cmd.Dir = dir
 	// After a cancel, do not wait for ever for a grandchild that holds a pipe.
 	cmd.WaitDelay = 5 * time.Second
@@ -116,7 +116,7 @@ func isSops(data []byte) bool {
 // readMaybeSops returns the content of a file, decrypted if sops wrote it. What
 // came out of an encrypted file is remembered as secret.
 func (inv *Inventory) readMaybeSops(ctx context.Context, path string) ([]byte, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 	if err != nil {
 		return nil, err
 	}
@@ -134,12 +134,12 @@ func (inv *Inventory) readMaybeSops(ctx context.Context, path string) ([]byte, e
 // warnClear advises to encrypt a secrets bundle that is not encrypted. talplate
 // knows an encrypted file by its content, so the name may stay.
 func (inv *Inventory) warnClear(path string, log io.Writer) error {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 	if err != nil || isSops(data) {
 		return err
 	}
 	file := quote(inv.display(path))
-	fmt.Fprintf(log, "warning: %s is not encrypted and holds all keys of the cluster; encrypt it with sops:\n"+
+	_, _ = fmt.Fprintf(log, "warning: %s is not encrypted and holds all keys of the cluster; encrypt it with sops:\n"+
 		"  sops --encrypt --age <your age public key> --in-place %s\n"+
 		"  (without --age when a .sops.yaml has a rule for the file)\n", inv.display(path), file)
 	return nil
@@ -164,7 +164,7 @@ func GenSecret(ctx context.Context, inv *Inventory, fromControlPlane string, log
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }()
 	file := filepath.Join(tmp, filepath.Base(target))
 
 	args := []string{"gen", "secrets", "--output-file", file, "--talos-version", inv.Contract()}
@@ -192,7 +192,7 @@ func GenSecret(ctx context.Context, inv *Inventory, fromControlPlane string, log
 	if encrypted {
 		how = "encrypted with sops"
 	}
-	fmt.Fprintf(log, "wrote %s (%s)\n", inv.display(target), how)
+	_, _ = fmt.Fprintf(log, "wrote %s (%s)\n", inv.display(target), how)
 	return inv.warnClear(target, log)
 }
 
