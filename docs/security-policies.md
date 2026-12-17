@@ -40,6 +40,24 @@ request. A finding of `go vet` or `staticcheck` fails the build and is fixed
 before the merge. A CodeQL finding of high severity or above is fixed before the
 merge, others before the next release. Checks are not switched off to pass.
 
+## OpenSSF Scorecard: checks below 10 that are accepted
+
+Scorecard runs on every push to `main` and every week
+(`.github/workflows/scorecard.yml`). Read on 2026-12-16 (score 7.2, Scorecard
+v5.7.0). A check below 10 is mended, or written here with its reason; the score is
+never raised by a trick.
+
+| Check | Score | Decision |
+|---|---|---|
+| Code-Review | 0 | Accepted. One active author and no required approval (the decision on `OSPS-QA-07.01`): the checks must pass, the maintainers review each other by convention. |
+| Branch-Protection | 3 | Accepted. The ruleset on `main` forbids force push and deletion, requires a pull request and the status checks, and has no bypass: that is Tier 1. Scorecard gives the next points only for a required approver (Tier 2), which is not turned on for the same reason as Code-Review. |
+| Contributors | 0 | Accepted. One author; it changes only with contributors from other organizations. |
+| Maintained | 0 | Time. The project is younger than 90 days. |
+| SAST | 8 | Time. CodeQL runs on every pull request and on `main`; 8 of the 17 commits in the window are older than CodeQL (before 2026-12-01) and history is not rewritten. The score rises as the window moves on. |
+| Signed-Releases | 8 | Rises with the next release, which is the first to carry `<binary>.intoto.jsonl` (see [verify a release](verifying-releases.md)). Not run on a real release yet. |
+| CII-Best-Practices | 0 | Open: the project is not yet entered at bestpractices.dev. |
+| Packaging | not scored | Scorecard finds no packaging workflow; the program is released as signed binaries on GitHub. |
+
 ## Secrets and credentials
 
 - No secret of a cluster is in the repository; tests make throwaway ones. GitHub
