@@ -55,4 +55,7 @@ Checked on 2026-11-30 with `talosctl` v1.14.7 (`validate --strict`), not on a no
 - `${name}` in `talconfig.yaml` becomes `{{ .Vars.name }}` in `talplate.yaml`.
 - `talenv.yaml` becomes a file in `vars`, and `${name}` becomes `{{ .Vars.name }}`.
 - In templates only `.MachineConfig.MachineType` and `.ClusterConfig.ClusterName` remain.
+- Templates are hermetic: `env`, `expandenv`, `getHostByName`, `now`, `date` and the other
+  date functions, `randAlphaNum` and the other random ones, and `uuidv4` are not defined.
+  Put such a value in `vars` ([reference](reference.md#templates)).
 - Global patches no longer override node patches.

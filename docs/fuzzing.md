@@ -38,11 +38,9 @@ are kept as workflow artifacts.
 ## What is not covered
 
 - **Sprig functions with a size.** `FuzzRender` skips texts that contain `until`,
-  `repeat`, `rand`, key or certificate functions: they take time or memory in
-  proportion to a number, and the fuzzer would only find that again and again.
-- **`env` and `expandenv`.** A patch template can read the environment of the
-  process (checked on 2026-12-16 with `{{ env "NAME" }}`). Patch files are as
-  trusted as the code of the repository; a pull request that changes them runs
-  with the environment of its job.
+  `repeat`, key or certificate functions: they take time or memory in proportion
+  to a number, and the fuzzer would only find that again and again.
+- **`env`, `expandenv`, the clock and random values** are not defined in
+  templates (checked by `TestRenderIsHermetic`), so they need no target.
 - The calls of `talosctl` and `sops` themselves are not fuzzed; they are other
   programs.
