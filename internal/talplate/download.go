@@ -204,8 +204,16 @@ func findSum(r io.Reader, name string) (string, error) {
 	lines := bufio.NewScanner(io.LimitReader(r, 1<<20))
 	for lines.Scan() {
 		// Releases up to 1.7 name the files with their build directory.
-		if f := strings.Fields(lines.Text()); len(f) == 2 && strings.TrimPrefix(f[1], "_out/") == name && len(f[0]) == 2*sha256.Size {
-			return f[0], nil
+		// The format is "SUM<space or tab>NAME": only those two separate the
+		// fields (strings.Fields also splits on \v, \f and Unicode spaces), and
+		// the sum must be hexadecimal.
+		sum, file, ok := strings.Cut(lines.Text(), " ")
+		if !ok {
+			sum, file, ok = strings.Cut(lines.Text(), "\t")
+		}
+		file = strings.Trim(file, " \t\r")
+		if _, err := hex.DecodeString(sum); ok && err == nil && len(sum) == 2*sha256.Size && !strings.ContainsAny(file, " \t") && strings.TrimPrefix(file, "_out/") == name {
+			return sum, nil
 		}
 	}
 	if err := lines.Err(); err != nil {
