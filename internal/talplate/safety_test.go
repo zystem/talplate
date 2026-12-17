@@ -105,7 +105,7 @@ func TestOutDirWithUserFiles(t *testing.T) {
 	inv := load(t, dir)
 	gensecret(t, inv)
 	patches := filepath.Join(dir, "patches")
-	if err := os.Mkdir(patches, 0o755); err != nil {
+	if err := os.Mkdir(patches, 0o750); err != nil {
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(patches, "mine.yaml"), "a: 1\n")
@@ -122,7 +122,7 @@ func TestOutDirWithUserFiles(t *testing.T) {
 	other := load(t, cluster(t, "outDir: patches\n"+twoNodes, map[string]string{}))
 	gensecret(t, other)
 	taken := filepath.Join(other.Dir, "patches")
-	if err := os.Mkdir(taken, 0o755); err != nil {
+	if err := os.Mkdir(taken, 0o750); err != nil {
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(taken, "t-cp.yaml"), "mine\n")

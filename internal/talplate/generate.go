@@ -131,6 +131,71 @@ func checkOwn(dir string, names []string) error {
 	return nil
 }
 
+// genBase runs "talosctl gen config" in the temporary folder and returns the
+// folder with the base configs and the talosconfig.
+func (inv *Inventory) genBase(ctx context.Context, tmp string, secrets []byte) (string, error) {
+	secretsTmp := filepath.Join(tmp, "secrets.yaml")
+	if err := os.WriteFile(secretsTmp, secrets, 0o600); err != nil {
+		return "", err
+	}
+	base := filepath.Join(tmp, "base")
+	args := []string{"gen", "config", inv.ClusterName, inv.Endpoint,
+		"--with-secrets", secretsTmp,
+		"--talos-version", inv.Contract(),
+		"--with-docs=false", "--with-examples=false",
+		"--output", base}
+	if inv.KubernetesVersion != "" {
+		args = append(args, "--kubernetes-version", strings.TrimPrefix(inv.KubernetesVersion, "v"))
+	}
+	if _, err := run(ctx, inv.TalosctlPath(), args...); err != nil {
+		return "", err
+	}
+	return base, nil
+}
+
+// readBase reads the documents of the base config of each role. Without
+// kubernetesVersion it also returns the version that talosctl chose: another
+// talosctl chooses another one, so it is said before the configs are applied.
+func (inv *Inventory) readBase(base string) (docs map[string]map[string]any, chosen string, err error) {
+	if inv.KubernetesVersion == "" {
+		data, err := os.ReadFile(filepath.Join(base, RoleControlPlane+".yaml")) //nolint:gosec // G304: a file that talosctl wrote in the program's own temporary folder
+		if err != nil {
+			return nil, "", err
+		}
+		chosen = kubeletVersion(data)
+	}
+	docs = map[string]map[string]any{}
+	for _, role := range []string{RoleControlPlane, RoleWorker} {
+		data, err := os.ReadFile(filepath.Join(base, role+".yaml")) //nolint:gosec // G304: a file that talosctl wrote in the program's own temporary folder
+		if err != nil {
+			return nil, "", err
+		}
+		if docs[role], err = baseDocs(data); err != nil {
+			return nil, "", err
+		}
+	}
+	return docs, chosen, nil
+}
+
+// setEndpoints writes the endpoints and the nodes into the talosconfig.
+func (inv *Inventory) setEndpoints(ctx context.Context, talosctl, talosconfig string) error {
+	var addresses []string
+	for _, n := range inv.Nodes {
+		if n.Role == RoleControlPlane {
+			addresses = append(addresses, n.Address)
+		}
+	}
+	for _, step := range [][]string{
+		append([]string{"config", "endpoint"}, inv.Endpoints()...),
+		append([]string{"config", "node"}, addresses...),
+	} {
+		if _, err := run(ctx, talosctl, append(step, "--talosconfig", talosconfig)...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Generate writes the machine config of every node and the talosconfig. Nothing
 // is written unless every node renders, patches and validates.
 func Generate(ctx context.Context, inv *Inventory, outDir string, log io.Writer) (err error) {
@@ -158,7 +223,7 @@ func Generate(ctx context.Context, inv *Inventory, outDir string, log io.Writer)
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }()
 
 	secrets, err := inv.readMaybeSops(ctx, secretsPath)
 	if err != nil {
@@ -166,47 +231,16 @@ func Generate(ctx context.Context, inv *Inventory, outDir string, log io.Writer)
 	}
 	// The bundle is secret whether it is encrypted or not.
 	inv.addSecrets(secrets)
-	secretsTmp := filepath.Join(tmp, "secrets.yaml")
-	if err := os.WriteFile(secretsTmp, secrets, 0o600); err != nil {
+
+	base, err := inv.genBase(ctx, tmp, secrets)
+	if err != nil {
 		return err
 	}
-
-	base := filepath.Join(tmp, "base")
+	docs, chosen, err := inv.readBase(base)
+	if err != nil {
+		return err
+	}
 	talosctl := inv.TalosctlPath()
-	args := []string{"gen", "config", inv.ClusterName, inv.Endpoint,
-		"--with-secrets", secretsTmp,
-		"--talos-version", inv.Contract(),
-		"--with-docs=false", "--with-examples=false",
-		"--output", base}
-	if inv.KubernetesVersion != "" {
-		args = append(args, "--kubernetes-version", strings.TrimPrefix(inv.KubernetesVersion, "v"))
-	}
-	if _, err := run(ctx, talosctl, args...); err != nil {
-		return err
-	}
-
-	// Without the key talosctl chooses, and another talosctl chooses another
-	// version: say which, so that it is seen before the configs are applied.
-	var chosen string
-	if inv.KubernetesVersion == "" {
-		data, err := os.ReadFile(filepath.Join(base, RoleControlPlane+".yaml"))
-		if err != nil {
-			return err
-		}
-		chosen = kubeletVersion(data)
-	}
-
-	docs := map[string]map[string]any{}
-	for _, role := range []string{RoleControlPlane, RoleWorker} {
-		data, err := os.ReadFile(filepath.Join(base, role+".yaml"))
-		if err != nil {
-			return err
-		}
-		if docs[role], err = baseDocs(data); err != nil {
-			return err
-		}
-	}
-
 	var failed []error
 	outputs := map[string]string{} // file name -> staged path
 	var names []string
@@ -224,19 +258,8 @@ func Generate(ctx context.Context, inv *Inventory, outDir string, log io.Writer)
 	}
 
 	talosconfig := filepath.Join(base, "talosconfig")
-	var addresses []string
-	for _, n := range inv.Nodes {
-		if n.Role == RoleControlPlane {
-			addresses = append(addresses, n.Address)
-		}
-	}
-	for _, step := range [][]string{
-		append([]string{"config", "endpoint"}, inv.Endpoints()...),
-		append([]string{"config", "node"}, addresses...),
-	} {
-		if _, err := run(ctx, talosctl, append(step, "--talosconfig", talosconfig)...); err != nil {
-			return err
-		}
+	if err := inv.setEndpoints(ctx, talosctl, talosconfig); err != nil {
+		return err
 	}
 
 	if err := inv.prepareOutDir(outDir, append(slices.Clone(names), "talosconfig", stateFile)); err != nil {
@@ -250,16 +273,16 @@ func Generate(ctx context.Context, inv *Inventory, outDir string, log io.Writer)
 		if err := publish(outputs[name], filepath.Join(outDir, name)); err != nil {
 			return err
 		}
-		fmt.Fprintf(log, "wrote %s\n", inv.display(filepath.Join(outDir, name)))
+		_, _ = fmt.Fprintf(log, "wrote %s\n", inv.display(filepath.Join(outDir, name)))
 	}
 	target := filepath.Join(outDir, "talosconfig")
 	if sameTalosconfig(target, talosconfig) {
-		fmt.Fprintf(log, "kept  %s\n", inv.display(target))
+		_, _ = fmt.Fprintf(log, "kept  %s\n", inv.display(target))
 	} else {
 		if err := publish(talosconfig, target); err != nil {
 			return err
 		}
-		fmt.Fprintf(log, "wrote %s\n", inv.display(target))
+		_, _ = fmt.Fprintf(log, "wrote %s\n", inv.display(target))
 	}
 	if err := writeState(outDir, sum); err != nil {
 		return err
@@ -268,7 +291,7 @@ func Generate(ctx context.Context, inv *Inventory, outDir string, log io.Writer)
 		return err
 	}
 	if inv.KubernetesVersion == "" {
-		fmt.Fprintf(log, "kubernetesVersion is not set: talosctl %s chose %s\n", inv.TalosVersion, chosen)
+		_, _ = fmt.Fprintf(log, "kubernetesVersion is not set: talosctl %s chose %s\n", inv.TalosVersion, chosen)
 	}
 	// Last, so that it is not lost above the list of files.
 	return inv.warnClear(secretsPath, log)
@@ -366,7 +389,7 @@ func (inv *Inventory) prepareOutDir(dir string, names []string) error {
 
 // publish replaces dst with the content of src in one step, mode 0600.
 func publish(src, dst string) error {
-	data, err := os.ReadFile(src)
+	data, err := os.ReadFile(src) //nolint:gosec // G304: a staged file in the program's own temporary folder
 	if err != nil {
 		return err
 	}
@@ -374,7 +397,7 @@ func publish(src, dst string) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(f.Name()) // fails after the rename, which is fine
+	defer func() { _ = os.Remove(f.Name()) }() // fails after the rename, which is fine
 	_, err = f.Write(data)
 	if err := errors.Join(err, f.Close()); err != nil {
 		return err
@@ -406,7 +429,7 @@ func (inv *Inventory) warnStale(dir string, written []string, log io.Writer) err
 			continue
 		}
 		if strings.HasPrefix(name, inv.ClusterName+"-") && strings.HasSuffix(name, ".yaml") && !slices.Contains(written, name) {
-			fmt.Fprintf(log, "warning: %s is not a node of the inventory; it was left as it is\n", name)
+			_, _ = fmt.Fprintf(log, "warning: %s is not a node of the inventory; it was left as it is\n", name)
 		}
 	}
 	return nil

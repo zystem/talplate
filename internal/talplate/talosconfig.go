@@ -31,7 +31,7 @@ type talosConfig struct {
 func sameTalosconfig(existing, fresh string) bool {
 	read := func(path string) (talosConfig, bool) {
 		var c talosConfig
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 		if err != nil || yaml.Unmarshal(data, &c) != nil {
 			return c, false
 		}

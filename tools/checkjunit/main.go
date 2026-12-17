@@ -17,12 +17,12 @@ type result struct {
 // count parses a whole file. A file that is cut short is an error.
 func count(path string) (result, error) {
 	var r result
-	f, err := os.Open(path)
+	f, err := os.Open(path) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 	if err != nil {
 		return r, err
 	}
-	defer f.Close()
-	dec := xml.NewDecoder(f)
+	defer func() { _ = f.Close() }()
+	dec := xml.NewDecoder(f) //nolint:gosec // G709: reads the results of our own test run; encoding/xml does not load external entities
 	root := ""
 	for {
 		tok, err := dec.Token()
@@ -63,11 +63,11 @@ func check(paths []string, out io.Writer) bool {
 	for _, p := range paths {
 		r, err := count(p)
 		if err != nil {
-			fmt.Fprintln(out, err)
+			_, _ = fmt.Fprintln(out, err)
 			ok = false
 			continue
 		}
-		fmt.Fprintf(out, "%s: %d tests, %d failures, %d errors, %d skipped\n", p, r.Tests, r.Failures, r.Errors, r.Skipped)
+		_, _ = fmt.Fprintf(out, "%s: %d tests, %d failures, %d errors, %d skipped\n", p, r.Tests, r.Failures, r.Errors, r.Skipped)
 		if r.Tests == 0 || r.Failures+r.Errors+r.Skipped > 0 {
 			ok = false
 		}

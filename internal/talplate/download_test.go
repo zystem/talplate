@@ -26,9 +26,9 @@ func TestDownload(t *testing.T) {
 		requests++
 		switch r.URL.Path {
 		case "/v1.14.7/sha256sum.txt":
-			fmt.Fprint(w, sums)
+			_, _ = fmt.Fprint(w, sums)
 		case "/v1.14.7/" + asset:
-			w.Write(script)
+			_, _ = w.Write(script)
 		default:
 			http.NotFound(w, r)
 		}
@@ -97,7 +97,7 @@ func TestDownload(t *testing.T) {
 	// A changed file is not run. It writes a mark if it is.
 	mark := filepath.Join(inv.Dir, "ran")
 	evil := []byte("#!/bin/sh\n: > " + mark + "\nprintf 'Client:\\n\\tTag:         v1.14.7\\n'\n")
-	if err := os.WriteFile(inv.localTalosctl(), evil, 0o755); err != nil {
+	if err := os.WriteFile(inv.localTalosctl(), evil, 0o755); err != nil { //nolint:gosec // G306: a test program must be executable
 		t.Fatal(err)
 	}
 	notRun := func(name string, i *Inventory, want string) {
@@ -117,7 +117,7 @@ func TestDownload(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	t.Setenv("HOME", t.TempDir())
 	notRun("shipped", &Inventory{TalosVersion: "v1.14.7", Dir: inv.Dir}, "it was not run")
-	if err := os.WriteFile(inv.localTalosctl(), script, 0o755); err != nil {
+	if err := os.WriteFile(inv.localTalosctl(), script, 0o755); err != nil { //nolint:gosec // G306: a test program must be executable
 		t.Fatal(err)
 	}
 	before = requests
@@ -134,7 +134,7 @@ func TestDownload(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	t.Setenv("HOME", t.TempDir())
 	releases = "http://127.0.0.1:1"
-	if err := os.WriteFile(inv.localTalosctl(), evil, 0o755); err != nil {
+	if err := os.WriteFile(inv.localTalosctl(), evil, 0o755); err != nil { //nolint:gosec // G306: a test program must be executable
 		t.Fatal(err)
 	}
 	notRun("offline", &Inventory{TalosVersion: "v1.14.7", Dir: inv.Dir}, "set talosctl in the inventory")
@@ -149,7 +149,7 @@ func TestDownload(t *testing.T) {
 
 	// A talosctl in PATH of the right version is used without a download.
 	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "talosctl"), script, 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "talosctl"), script, 0o755); err != nil { //nolint:gosec // G306: a test program must be executable
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+":/bin:/usr/bin")

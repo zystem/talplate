@@ -34,7 +34,7 @@ func (inv *Inventory) inputSum() (string, error) {
 	slices.Sort(files)
 	sum := sha256.New()
 	for _, path := range slices.Compact(files) {
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 		// A missing file changes the sum; the step that needs it says so with
 		// the name of the node.
 		if errors.Is(err, os.ErrNotExist) {
@@ -48,7 +48,7 @@ func (inv *Inventory) inputSum() (string, error) {
 		if err != nil {
 			name = path
 		}
-		fmt.Fprintf(sum, "%s\x00%d\x00", name, len(data))
+		_, _ = fmt.Fprintf(sum, "%s\x00%d\x00", name, len(data))
 		sum.Write(data)
 	}
 	return hex.EncodeToString(sum.Sum(nil)), nil
@@ -60,7 +60,7 @@ func writeState(dir, sum string) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(f.Name())
+	defer func() { _ = os.Remove(f.Name()) }()
 	_, err = io.WriteString(f, sum+"\n")
 	if err := errors.Join(err, f.Close()); err != nil {
 		return err
@@ -71,7 +71,7 @@ func writeState(dir, sum string) error {
 // checkFresh fails when the configs in dir were not made from the current
 // inventory and files.
 func (inv *Inventory) checkFresh(dir string) error {
-	data, err := os.ReadFile(filepath.Join(dir, stateFile))
+	data, err := os.ReadFile(filepath.Join(dir, stateFile)) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 	if errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("%w; run \"talplate gen\" first", err)
 	} else if err != nil {

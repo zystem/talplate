@@ -40,7 +40,7 @@ func binaries(dist string) ([]string, error) {
 type verifier func(file, bundle, repo string) error
 
 func ghVerify(file, bundle, repo string) error {
-	cmd := exec.Command("gh", "attestation", "verify", "--repo", repo, "--bundle", bundle, "--", file)
+	cmd := exec.Command("gh", "attestation", "verify", "--repo", repo, "--bundle", bundle, "--", file) //nolint:gosec // G204: a program with an argument list, never a shell
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	return cmd.Run()
 }
@@ -48,7 +48,7 @@ func ghVerify(file, bundle, repo string) error {
 // run writes a bundle copy for each binary and verifies it. It stops at the
 // first failure.
 func run(dist, bundle, repo string, verify verifier) error {
-	data, err := os.ReadFile(bundle)
+	data, err := os.ReadFile(bundle) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 	if err != nil {
 		return err
 	}
@@ -61,7 +61,7 @@ func run(dist, bundle, repo string, verify verifier) error {
 	}
 	for _, f := range files {
 		b := f + suffix
-		if err := os.WriteFile(b, data, 0o644); err != nil {
+		if err := os.WriteFile(b, data, 0o600); err != nil { //nolint:gosec // G703: the path is a binary of the release folder given by the release job
 			return err
 		}
 		if err := verify(f, b, repo); err != nil {

@@ -46,20 +46,20 @@ func main() {
 // run returns the exit code: 0 done, 1 failed, 2 wrong use.
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprint(stderr, usage)
+		_, _ = fmt.Fprint(stderr, usage)
 		return 2
 	}
 	command, args := args[0], args[1:]
 	switch command {
 	case "help", "-h", "-help", "--help":
-		fmt.Fprint(stdout, usage)
+		_, _ = fmt.Fprint(stdout, usage)
 		return 0
 	case "version", "-version", "--version":
-		fmt.Fprintln(stdout, "talplate "+buildVersion())
+		_, _ = fmt.Fprintln(stdout, "talplate "+buildVersion())
 		return 0
 	case "gen", "gensecret", "apply", "upgrade":
 	default:
-		fmt.Fprintf(stderr, "talplate: unknown command %q\n%s", command, usage)
+		_, _ = fmt.Fprintf(stderr, "talplate: unknown command %q\n%s", command, usage)
 		return 2
 	}
 
@@ -89,7 +89,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if command == "apply" || command == "upgrade" {
 		apply.Nodes = fs.Args()
 	} else if fs.NArg() > 0 {
-		fmt.Fprintf(stderr, "talplate %s: unexpected argument %q\n", command, fs.Arg(0))
+		_, _ = fmt.Fprintf(stderr, "talplate %s: unexpected argument %q\n", command, fs.Arg(0))
 		return 2
 	}
 
@@ -108,7 +108,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if err != nil {
-		fmt.Fprintf(stderr, "talplate: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "talplate: %v\n", err)
 		return 1
 	}
 	return 0

@@ -9,7 +9,7 @@ import (
 
 func write(t *testing.T, path, text string) {
 	t.Helper()
-	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -42,7 +42,7 @@ func TestRunWritesABundleForEachBinaryAndVerifiesIt(t *testing.T) {
 		t.Fatalf("verified %v, want the two binaries", seen)
 	}
 	for _, n := range []string{"talplate-linux-amd64", "talplate-darwin-arm64"} {
-		got, err := os.ReadFile(filepath.Join(dist, n+suffix))
+		got, err := os.ReadFile(filepath.Join(dist, n+suffix)) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 		if err != nil || string(got) != `{"mediaType":"bundle"}` {
 			t.Errorf("%s bundle: %q %v", n, got, err)
 		}

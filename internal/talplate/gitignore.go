@@ -10,7 +10,7 @@ import (
 
 // ignored returns the lines of a .gitignore; none if there is no file.
 func ignored(path string) ([]string, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // G304: the path is a file the user named (inventory, secrets, config) or a test file, read on purpose
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
@@ -39,7 +39,7 @@ func ignore(path string, lines ...string) error {
 	if len(have) > 0 && have[len(have)-1] != "" {
 		text = "\n" + text
 	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644) //nolint:gosec // G302: a .gitignore is not secret; CI and other users read the checkout
 	if err != nil {
 		return err
 	}
