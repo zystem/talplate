@@ -1,5 +1,8 @@
 # talplate
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18315/badge)](https://www.bestpractices.dev/projects/18315)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/zystem/talplate/badge)](https://scorecard.dev/viewer/?uri=github.com/zystem/talplate)
+
 talplate generates the Talos machine configs of every node of a cluster from one
 inventory and a few patch templates, by driving `talosctl`. It uses no Talos Go
 libraries, so a new Talos release needs a new `talosctl`, not a new talplate.
