@@ -2,9 +2,14 @@
 
 ## Unreleased
 
-- Release tags are signed with the maintainer's SSH key from the next release; how to
-  check it is in `docs/verifying-releases.md`.
+## 0.3.1 - 2026-12-20
 
+No change of the program. The release tag is signed for the first time.
+
+- **The tag `v0.3.1` is signed** with the maintainer's SSH key; how to check it is in
+  `docs/verifying-releases.md`. Earlier tags are not signed.
+- `docs/verifying-releases.md`: what was run on 0.3.0, and what `gh attestation verify`
+  prints without a terminal.
 - README: the OpenSSF Best Practices and Scorecard badges.
 
 ## 0.3.0 - 2026-12-17
