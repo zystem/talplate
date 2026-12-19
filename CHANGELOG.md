@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- README: the OpenSSF Best Practices and Scorecard badges.
+
 ## 0.3.0 - 2026-12-17
 
 - **Templates are hermetic**: sprig's `env`, `expandenv`, `getHostByName`, the date
