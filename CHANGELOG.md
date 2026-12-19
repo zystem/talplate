@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Release tags are signed with the maintainer's SSH key from the next release; how to
+  check it is in `docs/verifying-releases.md`.
+
 - README: the OpenSSF Best Practices and Scorecard badges.
 
 ## 0.3.0 - 2026-12-17
