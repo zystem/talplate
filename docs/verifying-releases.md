@@ -56,5 +56,21 @@ What was run, on 2026-12-19, on the files of v0.3.0 for linux/amd64: `sha256sum 
 without `--bundle` (exit code 0), and `talplate version` (`talplate v0.3.0`). **Not
 run**: the other three binaries, and the signature of `SHA256SUMS` with `cosign`.
 
-The SBOM, the VEX file and `LICENSE` are part of the releases after 0.2.1. The
-version tags are not signed.
+The SBOM, the VEX file and `LICENSE` are part of the releases after 0.2.1.
+
+## The tag
+
+Release tags are signed with the maintainer's SSH key, **from the first release made
+after 0.3.0**. The tags up to and including v0.3.0 are not signed, and a tag cannot be
+changed afterwards (the repository's rules forbid it). Put the key in a file of allowed
+signers, then check the tag:
+
+    echo '10708003+zystem@users.noreply.github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHPp5WWSw0xFjlzPEtln90NY8dc7MUvkun/14yTINPM/' > allowed_signers
+    git -c gpg.ssh.allowedSignersFile=allowed_signers tag -v vX.Y.Z
+    Good "git" signature for 10708003+zystem@users.noreply.github.com with ED25519 key SHA256:lW4afK66UsIcTD4xXiwz2vutEsLvEYqYk+pTx+MuPHo
+
+The fingerprint is the one of the key above. The command ends with the tag's own text
+after that line (cut here). The signature was checked on 2026-12-19 on a local test
+tag with this key; **not run** on a published tag, because none is signed yet.
+GitHub shows "Verified" for a tag only when the key is also added to the maintainer's
+account as a signing key; the check above does not depend on that.

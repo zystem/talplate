@@ -58,7 +58,11 @@ every commit of a pull request. Commits made before this rule are not signed off
 ## Releases
 
 Set the version and date in `CHANGELOG.md` (`## X.Y.Z - date`), get it to `main`,
-then push the tag `vX.Y.Z`. `.github/workflows/release.yml` runs the tests,
+then push a **signed** annotated tag `vX.Y.Z` (`git tag -m "vX.Y.Z" vX.Y.Z` with
+`gpg.format ssh`, `user.signingkey` set to your public key and `tag.gpgsign true`;
+check it with `git tag -v vX.Y.Z` before you push, see
+[verifying releases](docs/verifying-releases.md#the-tag)).
+`.github/workflows/release.yml` runs the tests,
 builds (`make dist`), signs and publishes; it stops when the tag is not on `main`
 or the changelog has no section for it.
 
