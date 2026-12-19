@@ -31,9 +31,30 @@ attestation with `--bundle`:
     gh attestation verify talplate-linux-amd64 --repo zystem/talplate \
       --bundle talplate-linux-amd64.intoto.jsonl
 
+Run in a terminal, `gh attestation verify` prints a list of what it checked and
+ends with the exit code 0. Without a terminal (a pipe, a script) it prints
+nothing and the exit code is the answer. To read the result as data, ask for JSON:
+
+    gh attestation verify talplate-linux-amd64 --repo zystem/talplate \
+      --bundle talplate-linux-amd64.intoto.jsonl --format json
+
+The fields that matter, for `talplate-linux-amd64` of v0.3.0 (checked 2026-12-19;
+the JSON is cut to these fields):
+
+    subjectAlternativeName  https://github.com/zystem/talplate/.github/workflows/release.yml@refs/tags/v0.3.0
+    issuer                  https://token.actions.githubusercontent.com
+    sourceRepositoryRef     refs/tags/v0.3.0
+    predicateType           https://slsa.dev/provenance/v1
+    subject                 talplate-darwin-amd64, talplate-darwin-arm64,
+                            talplate-linux-amd64, talplate-linux-arm64
+
 The release job runs this check on each of its binaries and fails the release if
-one fails (`tools/provenance`). The output of the commands is not shown here:
-**not run** on a release that has a bundle asset (none is published yet).
+one fails (`tools/provenance`).
+
+What was run, on 2026-12-19, on the files of v0.3.0 for linux/amd64: `sha256sum -c`
+(OK for the binary, the SBOM and the VEX file), `gh attestation verify` with and
+without `--bundle` (exit code 0), and `talplate version` (`talplate v0.3.0`). **Not
+run**: the other three binaries, and the signature of `SHA256SUMS` with `cosign`.
 
 The SBOM, the VEX file and `LICENSE` are part of the releases after 0.2.1. The
 version tags are not signed.
