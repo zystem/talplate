@@ -35,6 +35,26 @@ skip the target or shorten its time.
 every week (Sunday 03:52 UTC) each runs 45 minutes. The JUnit files and any crash
 are kept as workflow artifacts.
 
+## One entry point: `tools/fuzz.py`
+
+Every runner (a CI job, Buildbot, later CiNim) calls the same program:
+
+    python3 -I tools/fuzz.py --seconds N --corpus DIR --crashes DIR --junit FILE
+
+It finds each `FuzzXxx` target, builds the test binaries, replays the seeds and
+`testdata/fuzz`, and fuzzes each target for `N` divided by the number of targets.
+`DIR/<target>/` is the corpus that stays between runs (seeded from `testdata/fuzz`
+when empty); a failing input goes to `--crashes DIR/<target>/` and is taken out of
+the work tree. The JUnit file has one case for each target, with the properties
+`seconds_requested`, `seconds_measured`, `execs` and `corpus_files`. The exit code is
+0 only when no target failed and each one measured at least 90 % of its seconds.
+
+Run on 2026-12-20 on a laptop with 48 seconds (6 for each of the 8 targets): all 8 ran,
+exit code 0, 7 to 92 corpus files for each target. A deliberate crash in a copy of the
+repository gave `FAIL`, exit code 1 and the input in the crashes folder. **Not run**:
+the long run on Buildbot, and a run in CI. The weekly run above stays until the first
+run through this program has passed on Buildbot.
+
 ## What is not covered
 
 - **Sprig functions with a size.** `FuzzRender` skips texts that contain `until`,
