@@ -2,8 +2,19 @@
 
 ## Unreleased
 
+## 0.3.2 - 2026-12-20
+
 - `talplate version` also prints the commit: `talplate v0.3.2 (commit <sha>)`. A build
   that was not made for a release prints `(devel)` and `unknown`.
+- **The release is built by the shared workflow `release-go` of `zystem/ci`** (v0.1.1):
+  each platform is built twice and the bytes must match, then the provenance bundles
+  (`<binary>.intoto.jsonl`), an SPDX and a CycloneDX SBOM, the OpenVEX document and the
+  signed `SHA256SUMS` are made in one job. Verify with `--signer-workflow
+  zystem/ci/.github/workflows/release-go.yml`; see `docs/verifying-releases.md`. The
+  release also carries `talplate-<tag>.spdx.json`.
+- CI calls the shared workflows of `zystem/ci` for `govulncheck`, `golangci-lint`, the
+  DCO check, Scorecard and the fuzz run of a pull request (`tools/fuzz.py`, 300 s).
+- `tools/fuzz.py`, the one entry point for fuzzing, with `--cache`.
 
 ## 0.3.1 - 2026-12-20
 
