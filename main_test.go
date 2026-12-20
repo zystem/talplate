@@ -319,3 +319,17 @@ func TestClosedOutput(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestVersionLine(t *testing.T) {
+	oldVersion, oldCommit := version, commit
+	t.Cleanup(func() { version, commit = oldVersion, oldCommit })
+	version, commit = "v1.2.3", "0123456789abcdef0123456789abcdef01234567"
+	want := "talplate v1.2.3 (commit 0123456789abcdef0123456789abcdef01234567)"
+	if got := versionLine(); got != want {
+		t.Fatalf("versionLine() = %q, want %q", got, want)
+	}
+	commit = "unknown"
+	if got := versionLine(); !strings.HasSuffix(got, "(commit unknown)") {
+		t.Fatalf("a build with no commit says %q", got)
+	}
+}
