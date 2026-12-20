@@ -53,7 +53,7 @@ the JSON is cut to these fields):
                             talplate-linux-amd64, talplate-linux-arm64
 
 The release job runs this check on each of its binaries and fails the release if
-one fails (`tools/provenance`).
+one fails (`tools/provenance`, removed after 0.3.1; the shared workflow does it now).
 
 What was run, on 2026-12-19, on the files of v0.3.0 for linux/amd64: `sha256sum -c`
 (OK for the binary, the SBOM and the VEX file), `gh attestation verify` with and

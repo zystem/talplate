@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Removed `tools/provenance` and `make dist`: the shared workflow `release-go` does what they did.
+
 ## 0.3.2 - 2026-12-20
 
 - `talplate version` also prints the commit: `talplate v0.3.2 (commit <sha>)`. A build
