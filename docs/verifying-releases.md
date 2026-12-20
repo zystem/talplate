@@ -82,13 +82,34 @@ and `LICENSE`, an SPDX SBOM (`talplate-<tag>.spdx.json`), a CycloneDX SBOM
     gh attestation verify talplate-linux-amd64 --repo zystem/talplate \
       --signer-workflow zystem/ci/.github/workflows/release-go.yml
 
-and the CycloneDX SBOM with `--predicate-type https://cyclonedx.org/bom`. The identity
-for `cosign verify-blob` of `SHA256SUMS` is the workflow of `zystem/ci`
-(`https://github.com/zystem/ci/.github/workflows/release-go.yml@<ref>`, where `<ref>` is the
-commit that `release.yml` pins). **Not run**: none of these commands has been run on a
-release yet; this part is checked on the first release made this way, and the output is
-added here then. The SLSA level is Build L2 until it is checked that the build steps cannot
-be changed by this repository's own steps.
+and the SBOMs with `--predicate-type https://spdx.dev/Document/v2.3` (SPDX) and
+`--predicate-type https://cyclonedx.org/bom` (CycloneDX). Release 0.3.2 was the first one built
+this way. Add `--bundle talplate-linux-amd64.intoto.jsonl` to verify without a network
+lookup. The certificate of each binary names `zystem/ci/.github/workflows/release-go.yml`
+at the commit that `release.yml` pins, and the tag as the ref:
+
+    subjectAlternativeName  https://github.com/zystem/ci/.github/workflows/release-go.yml@cb5dca8982178801a4f1a679f706a5150badbf60
+    issuer                  https://token.actions.githubusercontent.com
+    sourceRepositoryRef     refs/tags/v0.3.2
+    predicateType           https://slsa.dev/provenance/v1
+
+The signature of `SHA256SUMS`, for any release made this way:
+
+    cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+      --certificate-identity-regexp '^https://github.com/zystem/ci/\.github/workflows/release-go\.yml@' \
+      --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+    Verified OK
+
+Run on 2026-12-20 on the files of v0.3.2, downloaded from the release: `sha256sum -c
+SHA256SUMS` (OK for the 4 binaries, `LICENSE`, the SPDX and CycloneDX SBOMs and the VEX
+file), `gh attestation verify --signer-workflow ... --bundle` (exit code 0 for all four
+binaries), the same without `--bundle` and the CycloneDX predicate for linux/amd64 (the
+fields above), `cosign verify-blob` of `SHA256SUMS` (`Verified OK`), and `talplate version`
+for linux/amd64 (`talplate v0.3.2 (commit 8364cd9f27c63c082217f82a799d2c70b27abb5f)`). The
+maintainers of `zystem/ci` checked the SPDX and CycloneDX attestations of all four binaries
+the same day. **Not run**: the two darwin binaries were not started, and the SLSA level is
+Build L2: it is not checked that the build steps cannot be changed by this repository's own
+steps.
 
 ## The tag
 
