@@ -1,8 +1,8 @@
 name: govulncheck
 
 # New vulnerabilities are published without any change of our code, so the check
-# also runs on a schedule. The pull request and push check is the job
-# "govulncheck" in ci.yml; both call `make vuln`.
+# also runs on a schedule. The pull request and push check is the job "go-checks"
+# in ci.yml; both call the shared workflow of zystem/ci.
 on:
   schedule:
     - cron: "43 5 * * *"
@@ -12,16 +12,5 @@ permissions:
   contents: read
 
 jobs:
-  vulnerabilities:
-    name: govulncheck (scheduled)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - name: Check for known vulnerabilities
-        run: make vuln
+  go-checks:
+    uses: zystem/ci/.github/workflows/go-checks.yml@767c83721ab8e03fbd7f039a14110a2822a662c7 # v0.1.0
