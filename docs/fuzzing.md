@@ -31,9 +31,13 @@ skip the target or shorten its time.
 
 ## In CI
 
-`.github/workflows/fuzz.yml`: on every pull request each target runs 60 seconds;
-every week (Sunday 03:52 UTC) each runs 45 minutes. The JUnit files and any crash
-are kept as workflow artifacts.
+`.github/workflows/fuzz.yml`: on every pull request the shared workflow
+`fuzz-pr-go.yml` of `zystem/ci` (v0.1.0) runs `tools/fuzz.py` for 300 seconds, divided
+among the targets; every week (Sunday 03:52 UTC) each target runs 45 minutes with
+`make fuzz`. The weekly run goes when the run on Buildbot through `tools/fuzz.py` has
+passed once. The JUnit files and any crash are kept as workflow artifacts.
+Not run yet: the shared workflow on this repository (its first run is this change's own
+pull request).
 
 ## One entry point: `tools/fuzz.py`
 

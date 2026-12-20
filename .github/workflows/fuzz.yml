@@ -1,9 +1,11 @@
 name: fuzz
 
-# The targets of internal/talplate/fuzz_test.go. On every pull request each target
-# runs for a minute (the seeds and the saved crashes first). Every week each runs
-# for 45 minutes. A crash fails the job; its input is uploaded and is then added
-# to testdata/fuzz as a regression test. Never skipped to save time.
+# The targets of internal/talplate/fuzz_test.go. On every pull request the shared
+# workflow of zystem/ci runs tools/fuzz.py for 300 seconds (the seeds and the saved
+# crashes first). Every week each target runs for 45 minutes, until the long run
+# on Buildbot through tools/fuzz.py has passed once; then this schedule goes. A
+# crash fails the job; its input is uploaded and is then added to testdata/fuzz as
+# a regression test. Never skipped to save time.
 on:
   pull_request:
   schedule:
@@ -15,6 +17,13 @@ permissions:
 
 jobs:
   fuzz:
+    if: github.event_name == 'pull_request'
+    uses: zystem/ci/.github/workflows/fuzz-pr-go.yml@767c83721ab8e03fbd7f039a14110a2822a662c7 # v0.1.0
+    with:
+      seconds: 300
+
+  weekly:
+    if: github.event_name != 'pull_request'
     name: ${{ matrix.target }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75

@@ -1,7 +1,8 @@
 name: scorecard
 
 # OpenSSF Scorecard of this repository. The result is published to
-# api.securityscorecards.dev (badge) and uploaded as SARIF to code scanning.
+# api.securityscorecards.dev (badge) and uploaded as SARIF to code scanning. The
+# job is the shared workflow of zystem/ci.
 on:
   push:
     branches: [main]
@@ -10,34 +11,13 @@ on:
     - cron: "29 6 * * 3"
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: read-all
 
 jobs:
-  analysis:
-    name: Scorecard analysis
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+  scorecard:
     permissions:
       security-events: write # upload the SARIF result to code scanning
       id-token: write # publish_results: sign and publish the result
       contents: read
       actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
-        with:
-          results_file: results.sarif
-          results_format: sarif
-          publish_results: true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: scorecard-sarif
-          path: results.sarif
-          retention-days: 30
-          if-no-files-found: error
-      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          sarif_file: results.sarif
+    uses: zystem/ci/.github/workflows/scorecard.yml@767c83721ab8e03fbd7f039a14110a2822a662c7 # v0.1.0
