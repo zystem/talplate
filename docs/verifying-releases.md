@@ -1,5 +1,9 @@
 # Verify a release
 
+Releases up to 0.3.1 were built by `.github/workflows/release.yml` of this repository;
+the next release is built by the shared workflow `release-go` of `zystem/ci` (see
+[the next releases](#releases-built-by-release-go)). This part is for the releases up to 0.3.1.
+
 A release is built and signed by `.github/workflows/release.yml` with
 [Sigstore](https://www.sigstore.dev/); there is no long-lived key. It carries the
 binaries, `LICENSE`, the SBOM `talplate.cdx.json` (CycloneDX), the VEX document
@@ -64,6 +68,27 @@ other three binaries only the existence of one attestation each was checked, thr
 the GitHub API; the files were not downloaded.
 
 The SBOM, the VEX file and `LICENSE` are part of the releases after 0.2.1.
+
+## Releases built by release-go
+
+From the release after 0.3.1 the build, the signature and the attestations are made in one
+job of the shared workflow `release-go` of `zystem/ci` (`.github/workflows/release.yml` of
+this repository only calls it). The release carries, for each of linux/amd64, linux/arm64,
+darwin/amd64 and darwin/arm64, `talplate-<os>-<arch>` and `talplate-<os>-<arch>.intoto.jsonl`,
+and `LICENSE`, an SPDX SBOM (`talplate-<tag>.spdx.json`), a CycloneDX SBOM
+(`talplate.cdx.json`), the OpenVEX document (`talplate.openvex.json`), `SHA256SUMS` and
+`SHA256SUMS.sigstore.json`. Verify the build provenance with:
+
+    gh attestation verify talplate-linux-amd64 --repo zystem/talplate \
+      --signer-workflow zystem/ci/.github/workflows/release-go.yml
+
+and the CycloneDX SBOM with `--predicate-type https://cyclonedx.org/bom`. The identity
+for `cosign verify-blob` of `SHA256SUMS` is the workflow of `zystem/ci`
+(`https://github.com/zystem/ci/.github/workflows/release-go.yml@<ref>`, where `<ref>` is the
+commit that `release.yml` pins). **Not run**: none of these commands has been run on a
+release yet; this part is checked on the first release made this way, and the output is
+added here then. The SLSA level is Build L2 until it is checked that the build steps cannot
+be changed by this repository's own steps.
 
 ## The tag
 
