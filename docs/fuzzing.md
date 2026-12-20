@@ -39,17 +39,20 @@ are kept as workflow artifacts.
 
 Every runner (a CI job, Buildbot, later CiNim) calls the same program:
 
-    python3 -I tools/fuzz.py --seconds N --corpus DIR --crashes DIR --junit FILE
+    python3 -I tools/fuzz.py --seconds N --corpus DIR --crashes DIR --cache DIR --junit FILE
 
 It finds each `FuzzXxx` target, builds the test binaries, replays the seeds and
 `testdata/fuzz`, and fuzzes each target for `N` divided by the number of targets.
 `DIR/<target>/` is the corpus that stays between runs (seeded from `testdata/fuzz`
 when empty); a failing input goes to `--crashes DIR/<target>/` and is taken out of
-the work tree. The JUnit file has one case for each target, with the properties
+the work tree. `--cache DIR` is a folder that may be wiped at any time: the Go build
+cache and the module cache (with a toolchain download) go there and nowhere else, and
+the modules are fetched before the fuzzing starts. Without the flag the caches of the
+environment are used. The JUnit file has one case for each target, with the properties
 `seconds_requested`, `seconds_measured`, `execs` and `corpus_files`. The exit code is
 0 only when no target failed and each one measured at least 90 % of its seconds.
 
-Run on 2026-12-20 on a laptop with 48 seconds (6 for each of the 8 targets): all 8 ran,
+Run on 2026-12-20 with `--cache` pointing at an empty folder (24 seconds, 3 for each target): all 8 targets ran, exit code 0, the corpus folder held only the 8 target folders, the cache folder 485 MB. Before that, on a laptop with 48 seconds (6 for each of the 8 targets): all 8 ran,
 exit code 0, 7 to 92 corpus files for each target. A deliberate crash in a copy of the
 repository gave `FAIL`, exit code 1 and the input in the crashes folder. **Not run**:
 the long run on Buildbot, and a run in CI. The weekly run above stays until the first

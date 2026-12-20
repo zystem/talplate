@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The one entry point for the fuzzing of talplate.
 
-    python3 -I tools/fuzz.py --seconds N --corpus DIR --crashes DIR --junit FILE
+    python3 -I tools/fuzz.py --seconds N --corpus DIR --crashes DIR --cache DIR --junit FILE
 
 It finds every FuzzXxx target of the repository, builds the test binaries with
 fuzzing instrumentation, replays the seeds and the regression corpus
@@ -13,6 +13,11 @@ fuzzing instrumentation, replays the seeds and the regression corpus
                  that add coverage), so no separate merge step runs.
   --crashes DIR  every failing input is written to DIR/<target>/ and taken out of
                  the work tree, so nothing is left behind in the repository.
+  --cache DIR    a folder that outlives the run but may be wiped at any time: the
+                 Go build cache (GOCACHE) and the module cache (GOMODCACHE, which
+                 also takes a toolchain download) go there and nowhere else. The
+                 modules are fetched before the fuzzing, never during it. Without
+                 the flag the caches of the environment are used.
   --junit FILE   one test case for each target, with the properties
                  seconds_requested, seconds_measured, execs and corpus_files.
 
@@ -56,11 +61,12 @@ def files_in(path):
     return sorted(p for p in path.glob("*") if p.is_file()) if path.is_dir() else []
 
 
-def run(args, cwd, timeout):
+def run(args, cwd, timeout, env=None):
     """Run one program with an argument list; return (code, output)."""
     proc = subprocess.run(
         args,
         cwd=cwd,
+        env=env,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -72,20 +78,23 @@ def run(args, cwd, timeout):
     return proc.returncode, proc.stdout
 
 
-def build(pkgdirs, workdir):
-    """Build one instrumented test binary for each package."""
+def build(pkgdirs, workdir, env):
+    """Fetch the modules, then build one instrumented test binary for each package."""
+    code, text = run(["go", "mod", "download"], ROOT, 1800, env)
+    if code != 0:
+        sys.exit(f"fuzz.py: go mod download failed:\n{text}")
     bins = {}
     for i, pkg in enumerate(sorted(set(pkgdirs.values()))):
         out = workdir / f"pkg{i}.test"
         rel = "./" + pkg.relative_to(ROOT).as_posix()
-        code, text = run(["go", "test", "-c", "-fuzz", ".", "-o", str(out), rel], ROOT, 1800)
+        code, text = run(["go", "test", "-c", "-fuzz", ".", "-o", str(out), rel], ROOT, 1800, env)
         if code != 0:
             sys.exit(f"fuzz.py: the build of {rel} failed:\n{text}")
         bins[pkg] = out
     return bins
 
 
-def fuzz_target(name, pkg, binary, seconds, corpus, crashes):
+def fuzz_target(name, pkg, binary, seconds, corpus, crashes, env):
     """Replay, then fuzz one target. Return a dict with the result."""
     res = {"name": name, "requested": seconds, "measured": 0.0, "execs": 0,
            "corpus_files": 0, "failure": None, "error": None}
@@ -109,7 +118,7 @@ def fuzz_target(name, pkg, binary, seconds, corpus, crashes):
         return new
 
     # The seeds and the regression corpus are replayed first.
-    code, text = run([str(binary), f"-test.run=^{name}$", "-test.timeout=600s"], pkg, 900)
+    code, text = run([str(binary), f"-test.run=^{name}$", "-test.timeout=600s"], pkg, 900, env)
     if code != 0:
         collect_crash()
         res["failure"] = "replay of the seeds and the saved inputs failed:\n" + text[-3000:]
@@ -120,7 +129,7 @@ def fuzz_target(name, pkg, binary, seconds, corpus, crashes):
         code, text = run(
             [str(binary), "-test.run=^$", f"-test.fuzz=^{name}$", f"-test.fuzztime={seconds}s",
              f"-test.fuzzcachedir={corpus}", f"-test.timeout={seconds + 900}s"],
-            pkg, seconds + 1200)
+            pkg, seconds + 1200, env)
     except subprocess.TimeoutExpired:
         res["error"] = "the fuzz process did not stop in time"
         res["measured"] = time.monotonic() - start
@@ -163,6 +172,7 @@ def main():
     ap.add_argument("--seconds", type=int, required=True, help="total seconds, shared by the targets")
     ap.add_argument("--corpus", type=Path, required=True)
     ap.add_argument("--crashes", type=Path, required=True)
+    ap.add_argument("--cache", type=Path, help="a folder for the Go build and module caches")
     ap.add_argument("--junit", type=Path, required=True)
     a = ap.parse_args()
 
@@ -177,14 +187,22 @@ def main():
     crashes.mkdir(parents=True, exist_ok=True)
     a.junit.parent.mkdir(parents=True, exist_ok=True)
 
+    env = os.environ.copy()
+    if a.cache:
+        cache = a.cache.resolve()
+        env["GOCACHE"] = str(cache / "go-build")
+        env["GOMODCACHE"] = str(cache / "go-mod")
+        (cache / "go-build").mkdir(parents=True, exist_ok=True)
+        (cache / "go-mod").mkdir(parents=True, exist_ok=True)
+
     results = []
     try:
         with tempfile.TemporaryDirectory(prefix="fuzz-") as tmp:
-            bins = build(targets, Path(tmp))
+            bins = build(targets, Path(tmp), env)
             for name in sorted(targets):
                 pkg = targets[name]
                 print(f"fuzz.py: {name}: {share} s", flush=True)
-                results.append(fuzz_target(name, pkg, bins[pkg], share, corpus, crashes))
+                results.append(fuzz_target(name, pkg, bins[pkg], share, corpus, crashes, env))
     finally:
         write_junit(a.junit, results)
 
