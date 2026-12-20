@@ -56,6 +56,13 @@ What was run, on 2026-12-19, on the files of v0.3.0 for linux/amd64: `sha256sum 
 without `--bundle` (exit code 0), and `talplate version` (`talplate v0.3.0`). **Not
 run**: the other three binaries, and the signature of `SHA256SUMS` with `cosign`.
 
+Run on 2026-12-20 on the files of v0.3.1 for linux/amd64: `sha256sum -c` (OK for the
+binary, the SBOM and the VEX file), `gh attestation verify --bundle` (signer
+`release.yml@refs/tags/v0.3.1`, predicate `slsa.dev/provenance/v1`), `cosign verify-blob`
+of `SHA256SUMS` (`Verified OK`) and `talplate version` (`talplate v0.3.1`). For the
+other three binaries only the existence of one attestation each was checked, through
+the GitHub API; the files were not downloaded.
+
 The SBOM, the VEX file and `LICENSE` are part of the releases after 0.2.1.
 
 ## The tag

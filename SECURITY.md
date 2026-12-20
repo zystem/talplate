@@ -19,9 +19,9 @@ bundle is enough. Say what you saw, with which version, and how to see it again.
   possible, whichever is first. It is then described in the changelog and in a
   GitHub security advisory, with the reporter named if they wish. That is where
   the data about vulnerabilities found is public.
-- This is a project of one maintainer: when the maintainer is away, answers take
-  longer. If there is no answer in 14 days, open a public issue **without
-  details** that asks for a security contact.
+- This is a project with one active maintainer: when the owner is away, answers take
+  longer (only the owner can read private reports). If there is no answer in 14 days,
+  open a public issue **without details** that asks for a security contact.
 
 ## What is supported
 
