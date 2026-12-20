@@ -16,8 +16,13 @@ import (
 	"github.com/zystem/talplate/internal/talplate"
 )
 
-// version is set at build time with -ldflags "-X main.version=...".
-var version = ""
+// version and commit are set at build time with
+// -ldflags "-X main.version=... -X main.commit=...". A build that was not made for a
+// release says "(devel)" and "unknown".
+var (
+	version = ""
+	commit  = "unknown"
+)
 
 const usage = `Usage: talplate <command> [flags]
 
@@ -55,7 +60,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprint(stdout, usage)
 		return 0
 	case "version", "-version", "--version":
-		_, _ = fmt.Fprintln(stdout, "talplate "+buildVersion())
+		_, _ = fmt.Fprintln(stdout, versionLine())
 		return 0
 	case "gen", "gensecret", "apply", "upgrade":
 	default:
@@ -112,6 +117,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+// versionLine is what "talplate version" prints: the version and the commit.
+func versionLine() string {
+	return "talplate " + buildVersion() + " (commit " + commit + ")"
 }
 
 func buildVersion() string {

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `talplate version` also prints the commit: `talplate v0.3.2 (commit <sha>)`. A build
+  that was not made for a release prints `(devel)` and `unknown`.
+
 ## 0.3.1 - 2026-12-20
 
 No change of the program. The release tag is signed for the first time.
