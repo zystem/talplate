@@ -79,33 +79,55 @@ func (inv *Inventory) addSecretsByName(v any) {
 	}
 }
 
-// redact returns err with the known secrets cut out of its text.
+// redact returns err with the known secrets cut out of its text, and the values that
+// a message quotes masked.
+//
+// Every match is found in the original text and the overlapping ones are joined
+// before anything is replaced: two secrets that overlap ("abcdef" and "defxyz" in
+// "abcdefxyz") leave no part of either behind, and a mask is never searched again.
 func (inv *Inventory) redact(err error) error {
 	if err == nil {
 		return nil
 	}
-	text := maskQuoted(err.Error())
-	known := make([]string, 0, len(inv.secrets))
+	orig := err.Error()
+	var spans [][2]int
+	for _, m := range quotedRe.FindAllStringSubmatchIndex(orig, -1) {
+		spans = append(spans, [2]int{m[3], m[1]}) // from the first backtick to the last
+	}
 	for s := range inv.secrets {
-		known = append(known, s)
+		if s == "" {
+			continue
+		}
+		for from := 0; ; {
+			i := strings.Index(orig[from:], s)
+			if i < 0 {
+				break
+			}
+			spans = append(spans, [2]int{from + i, from + i + len(s)})
+			from += i + 1 // the next match may overlap this one
+		}
 	}
-	// Longest first, so that a value inside another leaves no rest.
-	slices.SortFunc(known, func(a, b string) int { return len(b) - len(a) })
-	for _, s := range known {
-		text = strings.ReplaceAll(text, s, masked)
-	}
-	if text == err.Error() {
+	if len(spans) == 0 {
 		return err
 	}
-	return errors.New(text)
+	slices.SortFunc(spans, func(a, b [2]int) int { return a[0] - b[0] })
+	var out strings.Builder
+	end := 0
+	for i := 0; i < len(spans); {
+		start, stop := spans[i][0], spans[i][1]
+		for i++; i < len(spans) && spans[i][0] <= stop; i++ {
+			stop = max(stop, spans[i][1])
+		}
+		out.WriteString(orig[end:start])
+		out.WriteString(masked)
+		end = stop
+	}
+	out.WriteString(orig[end:])
+	return errors.New(out.String())
 }
 
 // yaml.v3 and talosctl quote a value as `value`.
 var quotedRe = regexp.MustCompile("(!!\\w+ )`[^`]*`")
-
-func maskQuoted(s string) string {
-	return quotedRe.ReplaceAllString(s, "${1}"+masked)
-}
 
 var keyLineRe = regexp.MustCompile(`^(\s*(?:- )?[A-Za-z0-9_./$-]+:)(\s.*)?$`)
 
