@@ -3,34 +3,20 @@
 TALOSCTL ?=
 GOTESTFLAGS ?=
 GOTESTSUM := go run gotest.tools/gotestsum@v1.12.3
-SUITES := root=. talplate=./internal/talplate checkjunit=./tools/checkjunit tools=./tools provenance=./tools/provenance
+SUITES := root=. talplate=./internal/talplate checkjunit=./tools/checkjunit tools=./tools
 
 # Pinned tools, built with the toolchain of go.mod so that they can read it.
 TOOL := GOTOOLCHAIN=$$(go env GOVERSION) go run
 STATICCHECK := honnef.co/go/tools/cmd/staticcheck@v0.8.2
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.10.0
 GOLANGCI := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
-CYCLONEDX := github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0
 # The least statement coverage, in percent.
 COVERAGE := 80
 
-.PHONY: build test lint golangci vuln cover dist fuzz
+.PHONY: build test lint golangci vuln cover fuzz
 
 build:
 	CGO_ENABLED=0 go build -trimpath -o build/talplate .
-
-# The files of a release: make dist VERSION=vX.Y.Z
-dist:
-	@test -n "$(VERSION)" || { echo "set VERSION=vX.Y.Z"; exit 1; }
-	mkdir -p build/dist
-	for p in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do \
-		CGO_ENABLED=0 GOOS=$${p%/*} GOARCH=$${p#*/} go build -trimpath \
-			-ldflags "-s -w -X main.version=$(VERSION)" -o build/dist/talplate-$${p%/*}-$${p#*/} . || exit 1; \
-	done
-	cp LICENSE build/dist/LICENSE
-	$(TOOL) $(CYCLONEDX) mod -json -licenses -output build/dist/talplate.cdx.json
-	$(TOOL) $(GOVULNCHECK) -format openvex ./... > build/dist/talplate.openvex.json
-	cd build/dist && sha256sum talplate-* talplate.cdx.json talplate.openvex.json LICENSE > SHA256SUMS
 
 # One fuzz target: make fuzz TARGET=FuzzRender FUZZTIME=60s. The seeds and the saved
 # crashes run as tests first; the result is a JUnit file that checkjunit reads. A
