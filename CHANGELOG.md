@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Error messages hide overlapping secrets completely.** When two known secrets overlapped
+  in a message (the end of one was the start of the other), the longer one was cut out
+  and a part of the other stayed in the text. All matches are now found in the original
+  message, joined where they overlap, and masked once (found by the long fuzz run of
+  `FuzzRedact` on Buildbot).
+
 - Removed `tools/provenance` and `make dist`: the shared workflow `release-go` does what they did.
 
 ## 0.3.2 - 2026-12-20

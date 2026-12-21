@@ -141,8 +141,15 @@ func FuzzRedact(f *testing.F) {
 		inv := &Inventory{}
 		inv.secrets = map[string]bool{strings.TrimSpace(secret): true}
 		got := inv.redact(errString(message))
-		if s := strings.TrimSpace(secret); len(s) >= shortest && strings.Contains(got.Error(), s) {
-			t.Fatalf("the secret %q is still in %q", s, got)
+		// The text between the masks is the message itself. The mask is ours: its
+		// characters may complete a string that looks like the secret, and that
+		// is not a leak (the message never had it).
+		if s := strings.TrimSpace(secret); len(s) >= shortest {
+			for _, piece := range strings.Split(got.Error(), masked) {
+				if strings.Contains(piece, s) {
+					t.Fatalf("the secret %q is still in %q", s, got)
+				}
+			}
 		}
 	})
 }

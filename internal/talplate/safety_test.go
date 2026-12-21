@@ -177,3 +177,30 @@ nodes:
 		}
 	}
 }
+
+// Secrets that overlap in a message leave no part of either behind (the longer one
+// used to be cut first and the rest of the other stayed).
+func TestRedactOverlappingSecrets(t *testing.T) {
+	cases := []struct {
+		name    string
+		secrets []string
+		message string
+		want    string
+	}{
+		{"end of one is start of the other", []string{"abcdef", "defxyz"}, "bad abcdefxyz here", "bad " + masked + " here"},
+		{"longer ones", []string{"abcdefgh", "defghijk"}, "bad abcdefghijk here", "bad " + masked + " here"},
+		{"one inside another", []string{"abcdefghij", "defghi"}, "x abcdefghij y", "x " + masked + " y"},
+		{"twice, and touching", []string{"abcdef", "ghijkl"}, "abcdefghijkl abcdef", masked + " " + masked},
+		{"inside a quoted value", []string{"secret1234"}, "cannot decode !!str `my secret1234 value` into int", "cannot decode !!str " + masked + " into int"},
+		{"across a quoted value", []string{"1234 `val"}, "cannot decode !!str `my secret1234 `value` here", "cannot decode !!str " + masked + "ue` here"},
+	}
+	for _, c := range cases {
+		inv := &Inventory{secrets: map[string]bool{}}
+		for _, s := range c.secrets {
+			inv.secrets[s] = true
+		}
+		if got := inv.redact(errors.New(c.message)).Error(); got != c.want {
+			t.Errorf("%s: redact(%q) = %q, want %q", c.name, c.message, got, c.want)
+		}
+	}
+}
