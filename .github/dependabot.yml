@@ -8,3 +8,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # init and analyze of CodeQL must be of one version: one pull request for both.
+      codeql-action:
+        patterns:
+          - "github/codeql-action/*"
