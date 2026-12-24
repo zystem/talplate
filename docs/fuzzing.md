@@ -34,14 +34,15 @@ skip the target or shorten its time.
 `.github/workflows/fuzz.yml`: on every pull request the shared workflow
 `fuzz-pr-go.yml` of `zystem/ci` (v0.1.2) runs `tools/fuzz.py` for 300 seconds, divided
 among the targets; every week (Sunday 03:52 UTC) each target runs 45 minutes with
-`make fuzz`. The weekly run goes when the run on Buildbot through `tools/fuzz.py` has
-passed once. The JUnit files and any crash are kept as workflow artifacts.
-Not run yet: the shared workflow on this repository (its first run is this change's own
-pull request).
+`make fuzz`. The weekly run goes when a weekly run of hours through `tools/fuzz.py` has
+passed on CiNim (the weekly run on Buildbot is still on until then). The JUnit files and
+any crash are kept as workflow artifacts. The run on pull requests is a required check of
+the ruleset for `main`.
 
 ## One entry point: `tools/fuzz.py`
 
-Every runner (a CI job, Buildbot, later CiNim) calls the same program:
+Every runner (a CI job, CiNim, and Buildbot until its weekly run moves) calls the
+same program:
 
     python3 -I tools/fuzz.py --seconds N --corpus DIR --crashes DIR --cache DIR --junit FILE
 
@@ -58,9 +59,12 @@ environment are used. The JUnit file has one case for each target, with the prop
 
 Run on 2026-12-20 with `--cache` pointing at an empty folder (24 seconds, 3 for each target): all 8 targets ran, exit code 0, the corpus folder held only the 8 target folders, the cache folder 485 MB. Before that, on a laptop with 48 seconds (6 for each of the 8 targets): all 8 ran,
 exit code 0, 7 to 92 corpus files for each target. A deliberate crash in a copy of the
-repository gave `FAIL`, exit code 1 and the input in the crashes folder. **Not run**:
-the long run on Buildbot, and a run in CI. The weekly run above stays until the first
-run through this program has passed on Buildbot.
+repository gave `FAIL`, exit code 1 and the input in the crashes folder. On 2026-12-24
+CiNim ran it on `main` (run `s1_1k3chgpzw44`, 180 seconds, Go 1.26.12; reported by its
+session, JUnit read with an XML parser): 8 targets, 0 crashes, each target
+measured 22 to 23 seconds of the 22 requested. **Not run**: a weekly run of hours on
+CiNim (it has no trigger yet), and the corpus of the Buildbot runs is not copied there. The
+weekly run above stays until a run of hours has passed on CiNim.
 
 ## What is not covered
 
