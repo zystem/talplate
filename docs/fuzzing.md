@@ -35,14 +35,13 @@ skip the target or shorten its time.
 `fuzz-pr-go.yml` of `zystem/ci` (v0.1.2) runs `tools/fuzz.py` for 300 seconds, divided
 among the targets; every week (Sunday 03:52 UTC) each target runs 45 minutes with
 `make fuzz`. The weekly run goes when a weekly run of hours through `tools/fuzz.py` has
-passed on CiNim (the weekly run on Buildbot is still on until then). The JUnit files and
-any crash are kept as workflow artifacts. The run on pull requests is a required check of
+passed on CiNim. Until then it is the only weekly run: the weekly runs on Buildbot were
+removed on 2026-12-24. The JUnit files and any crash are kept as workflow artifacts. The run on pull requests is a required check of
 the ruleset for `main`.
 
 ## One entry point: `tools/fuzz.py`
 
-Every runner (a CI job, CiNim, and Buildbot until its weekly run moves) calls the
-same program:
+Every runner (a CI job, CiNim, Buildbot) calls the same program:
 
     python3 -I tools/fuzz.py --seconds N --corpus DIR --crashes DIR --cache DIR --junit FILE
 
@@ -62,9 +61,13 @@ exit code 0, 7 to 92 corpus files for each target. A deliberate crash in a copy 
 repository gave `FAIL`, exit code 1 and the input in the crashes folder. On 2026-12-24
 CiNim ran it on `main` (run `s1_1k3chgpzw44`, 180 seconds, Go 1.26.12; reported by its
 session, JUnit read with an XML parser): 8 targets, 0 crashes, each target
-measured 22 to 23 seconds of the 22 requested. **Not run**: a weekly run of hours on
-CiNim (it has no trigger yet), and the corpus of the Buildbot runs is not copied there. The
-weekly run above stays until a run of hours has passed on CiNim.
+measured 22 to 23 seconds of the 22 requested. Buildbot ran it on `main` for one hour
+(build 2 of `fuzz-talplate`, started 2026-12-23/24, `--cache` on; reported by its session):
+8 targets of 450 seconds each, 3606 of 3600 seconds measured, 0 crashes, from 779,303
+executions (`FuzzSameTalosconfig`) to 6,779,162 (`FuzzMaskDecoding`); `FuzzRedact` had
+5,610,732 and 192 corpus files. **Not run**: a weekly run of hours on CiNim (it has no
+trigger yet), and a run of 10800 seconds anywhere; the corpus of the Buildbot run is not
+copied to CiNim. The weekly run above stays until a run of hours has passed on CiNim.
 
 ## What is not covered
 
