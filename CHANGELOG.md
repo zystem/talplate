@@ -2,13 +2,21 @@
 
 ## Unreleased
 
+## 0.3.3 - 2026-12-25
+
 - **Error messages hide overlapping secrets completely.** When two known secrets overlapped
   in a message (the end of one was the start of the other), the longer one was cut out
   and a part of the other stayed in the text. All matches are now found in the original
   message, joined where they overlap, and masked once (found by the long fuzz run of
-  `FuzzRedact` on Buildbot).
-
-- Removed `tools/provenance` and `make dist`: the shared workflow `release-go` does what they did.
+  `FuzzRedact` on Buildbot). Nothing else in the program changes.
+- The release is built by `release-go` of `zystem/ci` v0.1.2 (0.3.2: v0.1.1). Verify as
+  for 0.3.2 (`docs/verifying-releases.md`).
+- Removed `tools/provenance` and `make dist`: the shared workflow `release-go` does what
+  they did.
+- CI: the shared workflows are on `zystem/ci` v0.1.2; the CodeQL `init` and `analyze`
+  steps move together and Dependabot updates them in one pull request; the downloads of
+  `talosctl` and `sops` are repeated on a temporary error (the checksum is still checked).
+- Docs: fuzzing on CiNim and the state of the weekly run (`docs/fuzzing.md`).
 
 ## 0.3.2 - 2026-12-20
 
