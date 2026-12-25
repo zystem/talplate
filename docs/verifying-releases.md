@@ -86,11 +86,12 @@ and the SBOMs with `--predicate-type https://spdx.dev/Document/v2.3` (SPDX) and
 `--predicate-type https://cyclonedx.org/bom` (CycloneDX). Release 0.3.2 was the first one built
 this way. Add `--bundle talplate-linux-amd64.intoto.jsonl` to verify without a network
 lookup. The certificate of each binary names `zystem/ci/.github/workflows/release-go.yml`
-at the commit that `release.yml` pins, and the tag as the ref:
+at the commit that `release.yml` pins, and the tag as the ref. For v0.3.3 (the commit is
+v0.1.2 of `zystem/ci`; v0.3.2 shows `cb5dca89…`, v0.1.1):
 
-    subjectAlternativeName  https://github.com/zystem/ci/.github/workflows/release-go.yml@cb5dca8982178801a4f1a679f706a5150badbf60
+    subjectAlternativeName  https://github.com/zystem/ci/.github/workflows/release-go.yml@39804df978e2027b9e4b13363166f47f346b7f17
     issuer                  https://token.actions.githubusercontent.com
-    sourceRepositoryRef     refs/tags/v0.3.2
+    sourceRepositoryRef     refs/tags/v0.3.3
     predicateType           https://slsa.dev/provenance/v1
 
 The signature of `SHA256SUMS`, for any release made this way:
@@ -110,6 +111,17 @@ maintainers of `zystem/ci` checked the SPDX and CycloneDX attestations of all fo
 the same day. **Not run**: the two darwin binaries were not started, and the SLSA level is
 Build L2: it is not checked that the build steps cannot be changed by this repository's own
 steps.
+
+Run on 2026-12-25 on the files of v0.3.3, downloaded from the release (the first release
+built with `release-go` v0.1.2): `sha256sum -c SHA256SUMS` (OK for the 4 binaries, `LICENSE`,
+the SPDX and CycloneDX SBOMs and the VEX file), `gh attestation verify --signer-workflow ...
+--bundle` (exit code 0 for all four binaries; the first try for linux/amd64 failed with
+"public good verifier is not available", a network error while it started, and the repeat
+passed), the same without `--bundle` for linux/amd64 with the fields above, with the SPDX
+and with the CycloneDX predicate (exit code 0), `cosign verify-blob` of `SHA256SUMS`
+(`Verified OK`), `git tag -v v0.3.3` (`Good "git" signature` with the key above) and
+`talplate version` for linux/amd64 (`talplate v0.3.3 (commit 08367839e8de3bdf05e6f9cd2dc030eebca1c3d0)`).
+**Not run**: the two darwin binaries were not started, and the SLSA level is still Build L2.
 
 ## The tag
 
