@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=talplate
+Comment=Talos machine configs from one inventory
+Exec=talplate
+Icon=talplate
+Terminal=true
+Categories=System;

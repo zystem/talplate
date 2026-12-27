@@ -2,8 +2,9 @@ name: release
 
 # A tag vX.Y.Z makes a release: the tests of CI, then the shared workflow release-go
 # of zystem/ci builds each platform twice (the bytes must match), signs, attests and
-# publishes in one job: the binaries with <binary>.intoto.jsonl, an SPDX and a CycloneDX
-# SBOM, the OpenVEX document, SHA256SUMS and its signature. The notes are the section
+# publishes in one job: the binaries with <binary>.intoto.jsonl, the deb, rpm and AppImage
+# of the linux binaries (packaging/), an SPDX and a CycloneDX SBOM, the OpenVEX document,
+# SHA256SUMS and its signature. The notes are the section
 # of CHANGELOG.md for the tag.
 on:
   push:
@@ -27,5 +28,6 @@ jobs:
       name: talplate
       main: .
       include: LICENSE
+      packages: deb rpm appimage
       cyclonedx: true
       openvex: true

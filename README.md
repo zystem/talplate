@@ -88,6 +88,7 @@ Next: change `demo/patches/all.yaml` and run `gen` again, then read the
 | Way | For |
 |---|---|
 | a binary from the [releases](https://github.com/zystem/talplate/releases) | tests and production |
+| a `deb`, an `rpm` or an `AppImage` from the releases (linux/amd64 and linux/arm64, from the first release that has them) | a host that uses a package manager, or one file that runs anywhere |
 | `go install github.com/zystem/talplate@v0.3.3` | who has Go 1.26 or later |
 | `make build` in this repository; the binary is `build/talplate` | working on talplate |
 
@@ -97,8 +98,17 @@ then
 
     install -m 755 talplate-linux-amd64 ~/.local/bin/talplate
 
-and to uninstall it, delete that file. New version:
-[upgrading](docs/upgrading.md).
+and to uninstall it, delete that file. The packages hold the same binary (the same bytes
+as the file of the archive) and are [verified](docs/verifying-releases.md#packages) the same way:
+
+    sudo apt install ./talplate_<version>_amd64.deb     # Debian, Ubuntu
+    sudo dnf install ./talplate-<version>-1.x86_64.rpm  # Fedora, RHEL
+    chmod +x talplate-<version>-x86_64.AppImage         # any Linux; run it as talplate
+
+The file names are those of the nfpm and appimagetool of the shared workflow; **not run**
+on a published release yet (the first release with packages is not made). To uninstall,
+`sudo apt remove talplate` or `sudo dnf remove talplate`; an AppImage is one file to delete.
+New version: [upgrading](docs/upgrading.md).
 
 ## Words
 

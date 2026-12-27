@@ -1,0 +1,25 @@
+# The deb and the rpm of talplate, made by the shared workflow release-go of zystem/ci
+# from the binary of the release (the same bytes as the archive). Three words are filled
+# in before nfpm runs: ${BUILD_DIR} (the folder with the binary), ${VERSION} (the tag
+# without the v) and ${ARCH} (amd64 or arm64).
+name: talplate
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: admin
+priority: optional
+maintainer: zystem <10708003+zystem@users.noreply.github.com>
+description: |
+  Talos machine configs from one inventory and a few patch templates.
+  talplate drives talosctl; it writes files and prints commands, and changes no node.
+homepage: https://github.com/zystem/talplate
+license: MIT
+contents:
+  - src: ${BUILD_DIR}/talplate
+    dst: /usr/bin/talplate
+    file_info:
+      mode: 0755
+  - src: LICENSE
+    dst: /usr/share/doc/talplate/LICENSE
+    file_info:
+      mode: 0644

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Packages: each release will carry a deb, an rpm and an AppImage of the linux/amd64 and
+  linux/arm64 binaries (`packaging/nfpm.yaml`, `packaging/appimage/`; `packages:` in
+  `release.yml`), made by `release-go` of `zystem/ci` from the same bytes as the archive,
+  attested and listed in `SHA256SUMS`. Run on 2026-12-27 on a laptop (linux/amd64, version
+  0.0.0, the tool `package.py` of `zystem/ci` v0.1.3): the deb (control data and the file
+  list read with `dpkg-deb`) and the rpm were made. **Not run**: the AppImage (the
+  AppImageLauncher of this laptop took over `appimagetool`, also in a container), the rpm
+  was not installed or read with `rpm` (not installed here), no package was installed, and
+  arm64 was not built. The first real run is the next release.
+
 - CI: the weekly fuzz job on GitHub is removed. The long run is on CiNim (10800 seconds a
   week, corpus kept between runs; first run 2026-12-26: 8 targets, 0 crashes). The run of 300
   seconds on every pull request stays a required check. The shared workflows are on
