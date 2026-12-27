@@ -89,7 +89,7 @@ Next: change `demo/patches/all.yaml` and run `gen` again, then read the
 |---|---|
 | a binary from the [releases](https://github.com/zystem/talplate/releases) | tests and production |
 | a `deb`, an `rpm` or an `AppImage` from the releases (linux/amd64 and linux/arm64, from the first release that has them) | a host that uses a package manager, or one file that runs anywhere |
-| `go install github.com/zystem/talplate@v0.3.3` | who has Go 1.26 or later |
+| `go install github.com/zystem/talplate@v0.3.4` | who has Go 1.26 or later |
 | `make build` in this repository; the binary is `build/talplate` | working on talplate |
 
 Binaries are built for Linux and macOS, amd64 and arm64. Only linux/amd64 was

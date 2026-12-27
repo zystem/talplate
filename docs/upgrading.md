@@ -10,6 +10,7 @@ changelog says so and how to move.
 
 | From | To | To do |
 |---|---|---|
+| 0.3.3 | 0.3.4 | nothing; the program is the same. The release also has a deb, an rpm and an AppImage ([verify](verifying-releases.md#packages)) |
 | 0.3.2 | 0.3.3 | nothing; an error message that quotes two overlapping secrets now hides both completely |
 | 0.3.1 | 0.3.2 | nothing in the program except that `talplate version` prints the commit; the files of the release are verified differently ([verify](verifying-releases.md#releases-built-by-release-go)) |
 | 0.3.0 | 0.3.1 | nothing; the program is the same, the tag is signed ([verify](verifying-releases.md#the-tag)) |
