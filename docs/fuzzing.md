@@ -32,12 +32,16 @@ skip the target or shorten its time.
 ## In CI
 
 `.github/workflows/fuzz.yml`: on every pull request the shared workflow
-`fuzz-pr-go.yml` of `zystem/ci` (v0.1.2) runs `tools/fuzz.py` for 300 seconds, divided
-among the targets; every week (Sunday 03:52 UTC) each target runs 45 minutes with
-`make fuzz`. The weekly run goes when a weekly run of hours through `tools/fuzz.py` has
-passed on CiNim. Until then it is the only weekly run: the weekly runs on Buildbot were
-removed on 2026-12-24. The JUnit files and any crash are kept as workflow artifacts. The run on pull requests is a required check of
-the ruleset for `main`.
+`fuzz-pr-go.yml` of `zystem/ci` (v0.1.3) runs `tools/fuzz.py` for 300 seconds, divided
+among the targets. It is a required check of the ruleset for `main`. A crash fails the
+job and the input is uploaded.
+
+The long run is on CiNim, every week (Saturday), through the same `tools/fuzz.py`: 10800
+seconds, about 1350 seconds for each target, with the corpus kept between runs as a cache.
+The next run starts from the newest corpus. This repository has no weekly job on GitHub
+(removed on 2026-12-27; the weekly runs on Buildbot were removed on 2026-12-24). The
+reason: a GitHub job started from the seeds each time and kept no corpus, so 45 minutes
+for each target never added up. The trigger (the seconds) is set in CiNim, not here.
 
 ## One entry point: `tools/fuzz.py`
 
@@ -65,9 +69,28 @@ measured 22 to 23 seconds of the 22 requested. Buildbot ran it on `main` for one
 (build 2 of `fuzz-talplate`, started 2026-12-23/24, `--cache` on; reported by its session):
 8 targets of 450 seconds each, 3606 of 3600 seconds measured, 0 crashes, from 779,303
 executions (`FuzzSameTalosconfig`) to 6,779,162 (`FuzzMaskDecoding`); `FuzzRedact` had
-5,610,732 and 192 corpus files. **Not run**: a weekly run of hours on CiNim (it has no
-trigger yet), and a run of 10800 seconds anywhere; the corpus of the Buildbot run is not
-copied to CiNim. The weekly run above stays until a run of hours has passed on CiNim.
+5,610,732 and 192 corpus files.
+
+On 2026-12-26 the weekly run passed on CiNim (run `s1_1k3gd1xtcya`, `main`, 10800
+seconds requested, 18:34 to 21:35 UTC; reported by its session, JUnit read with an XML
+parser): 8 targets, 0 failures, 0 crashes, 10 807 seconds measured, about 100.3 million
+executions, each target 1350 to 1351 seconds of 1350. Executions and corpus files for each
+target:
+
+| Target | Executions | Corpus files |
+|---|---|---|
+| `FuzzBaseDocs` | 15 644 996 | 1017 |
+| `FuzzFindSum` | 17 257 601 | 98 |
+| `FuzzHasContent` | 13 996 125 | 990 |
+| `FuzzLoadInventory` | 2 310 252 | 1121 |
+| `FuzzMaskDecoding` | 19 671 425 | 213 |
+| `FuzzRedact` | 17 898 692 | 270 |
+| `FuzzRender` | 10 838 716 | 608 |
+| `FuzzSameTalosconfig` | 1 920 649 | 1142 |
+
+The run restored 3295 files, the corpus imported from Buildbot, and saved 5459 files
+(262 117 bytes). **Not run**: a second weekly run, so the growth of the corpus from week
+to week is not seen yet; a run of more than 10800 seconds.
 
 ## What is not covered
 
