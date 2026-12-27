@@ -123,6 +123,25 @@ and with the CycloneDX predicate (exit code 0), `cosign verify-blob` of `SHA256S
 `talplate version` for linux/amd64 (`talplate v0.3.3 (commit 08367839e8de3bdf05e6f9cd2dc030eebca1c3d0)`).
 **Not run**: the two darwin binaries were not started, and the SLSA level is still Build L2.
 
+## Packages
+
+From the first release that has them, each of linux/amd64 and linux/arm64 also has a
+`.deb`, an `.rpm` and an `.AppImage`, made by `release-go` from the same binary bytes as
+`talplate-linux-<arch>` (copied, never built again; the job builds each package twice and
+fails if the two are not the same bytes). Each package is a release file with its own
+`.intoto.jsonl`, a line in `SHA256SUMS` (signed by `SHA256SUMS.sigstore.json`) and a
+provenance attestation. Verify one like a binary:
+
+    gh attestation verify talplate_<version>_amd64.deb --repo zystem/talplate \
+      --signer-workflow zystem/ci/.github/workflows/release-go.yml
+    sha256sum --ignore-missing -c SHA256SUMS
+
+The package is a different file from the binary, so its SHA-256 differs; the binary inside
+it is the one of the archive: `dpkg-deb -x talplate_<version>_amd64.deb out` then
+`sha256sum out/usr/bin/talplate` gives the line of `talplate-linux-amd64` in `SHA256SUMS`.
+**Not run** on a release of talplate: there is none yet. What was run for the files
+(`packaging/`) is in the changelog.
+
 ## The tag
 
 Release tags are signed with the maintainer's SSH key, **from the first release made
