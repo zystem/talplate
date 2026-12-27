@@ -2,62 +2,18 @@ name: fuzz
 
 # The targets of internal/talplate/fuzz_test.go. On every pull request the shared
 # workflow of zystem/ci runs tools/fuzz.py for 300 seconds (the seeds and the saved
-# crashes first). Every week each target runs for 45 minutes, until a weekly run of
-# hours through tools/fuzz.py has passed on CiNim (it is the only weekly run now);
-# then this schedule goes. A
-# crash fails the job; its input is uploaded and is then added to testdata/fuzz as
-# a regression test. Never skipped to save time.
+# crashes first). The long run (hours, with a corpus that is kept between runs) is on
+# CiNim, weekly, through the same tools/fuzz.py; see docs/fuzzing.md. A crash fails the
+# job; its input is then added to testdata/fuzz as a regression test. Never skipped to
+# save time.
 on:
   pull_request:
-  schedule:
-    - cron: "52 3 * * 0"
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   fuzz:
-    if: github.event_name == 'pull_request'
-    uses: zystem/ci/.github/workflows/fuzz-pr-go.yml@39804df978e2027b9e4b13363166f47f346b7f17 # v0.1.2
+    uses: zystem/ci/.github/workflows/fuzz-pr-go.yml@65abc5d0d9ff159c28c8cafa42d6d30c6a44d706 # v0.1.3
     with:
       seconds: 300
-
-  weekly:
-    if: github.event_name != 'pull_request'
-    name: weekly ${{ matrix.target }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    strategy:
-      fail-fast: false
-      matrix:
-        target:
-          - FuzzLoadInventory
-          - FuzzRender
-          - FuzzBaseDocs
-          - FuzzHasContent
-          - FuzzFindSum
-          - FuzzSameTalosconfig
-          - FuzzRedact
-          - FuzzMaskDecoding
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - name: Fuzz
-        env:
-          TARGET: ${{ matrix.target }}
-          FUZZTIME: ${{ github.event_name == 'schedule' && '45m' || '60s' }}
-        run: make fuzz TARGET="$TARGET" FUZZTIME="$FUZZTIME"
-      - name: Results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: fuzz-${{ matrix.target }}
-          path: |
-            build/fuzz-*.xml
-            internal/talplate/testdata/fuzz
-          if-no-files-found: warn

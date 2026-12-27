@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- CI: the weekly fuzz job on GitHub is removed. The long run is on CiNim (10800 seconds a
+  week, corpus kept between runs; first run 2026-12-26: 8 targets, 0 crashes). The run of 300
+  seconds on every pull request stays a required check. The shared workflows are on
+  `zystem/ci` v0.1.3.
+
 ## 0.3.3 - 2026-12-25
 
 - **Error messages hide overlapping secrets completely.** When two known secrets overlapped
