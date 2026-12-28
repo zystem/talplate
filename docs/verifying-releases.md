@@ -165,7 +165,8 @@ Release tags are signed with the maintainer's SSH key, **from the first release 
 after 0.3.0**. The tags up to and including v0.3.0 are not signed, and a tag cannot be
 changed afterwards (the repository's rules forbid it). The keys of the two maintainers are in
 [`docs/allowed_signers`](allowed_signers), one line each (the owner's, and the second maintainer's
-with the principal `*`, which accepts the key for any signer name). Check the tag with it, from a
+with the principal `*`, which accepts the key for any signer name, and `namespaces="git"`, so the key is
+accepted for git signatures only). Check the tag with it, from a
 checkout of this repository:
 
     git -c gpg.ssh.allowedSignersFile=docs/allowed_signers tag -v vX.Y.Z
@@ -174,7 +175,8 @@ checkout of this repository:
 The fingerprint of the owner's key is the one above; the second maintainer's is
 `SHA256:CJ6sDaGpNVxXxgfEprcfe2dzmDGtEaJmmhc2vsnVSgU`. The command ends with the tag's own text
 after that line (cut here). Run on 2026-12-28 on the published tag v0.3.4 with this file (the
-output above; the owner's key). **Not run**: a tag signed with the second maintainer's key, so
+output above; the owner's key). The format of her line (`namespaces="git"`) was run on 2026-12-28 with a throwaway key: a tag signed with it
+passed, and the same key listed for the namespace `file` did not. **Not run**: a tag signed with the second maintainer's key, so
 that line is not checked; check the first tag of hers before it is relied on. Without a
 checkout, put the line of the key you need into a file and pass that file instead.
 GitHub shows "Verified" for a tag only when the key is also added to the maintainer's
