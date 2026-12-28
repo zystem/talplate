@@ -105,8 +105,10 @@ as the file of the archive) and are [verified](docs/verifying-releases.md#packag
     sudo dnf install ./talplate-<version>-1.x86_64.rpm  # Fedora, RHEL
     chmod +x talplate-<version>-x86_64.AppImage         # any Linux; run it as talplate
 
-The file names are those of the nfpm and appimagetool of the shared workflow; **not run**
-on a published release yet (the first release with packages is not made). To uninstall,
+The names are those of release 0.3.4 (replace `<version>` with `0.3.4`; the arm64 files are
+`talplate_<version>_arm64.deb`, `talplate-<version>-1.aarch64.rpm` and
+`talplate-<version>-aarch64.AppImage`). What was run on them is in
+[verifying releases](docs/verifying-releases.md#packages). To uninstall,
 `sudo apt remove talplate` or `sudo dnf remove talplate`; an AppImage is one file to delete.
 New version: [upgrading](docs/upgrading.md).
 
