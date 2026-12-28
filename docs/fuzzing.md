@@ -39,13 +39,14 @@ job and the input is uploaded.
 The long run is on CiNim, every week (Saturday), through the same `tools/fuzz.py`: 10800
 seconds, about 1350 seconds for each target, with the corpus kept between runs as a cache.
 The next run starts from the newest corpus. This repository has no weekly job on GitHub
-(removed on 2026-12-27; the weekly runs on Buildbot were removed on 2026-12-24). The
+(removed on 2026-12-27; the weekly runs on Buildbot were removed on 2026-12-24, and Buildbot itself
+was taken out of the cluster on 2026-12-27, reported by its session). The
 reason: a GitHub job started from the seeds each time and kept no corpus, so 45 minutes
 for each target never added up. The trigger (the seconds) is set in CiNim, not here.
 
 ## One entry point: `tools/fuzz.py`
 
-Every runner (a CI job, CiNim, Buildbot) calls the same program:
+Every runner (a CI job, CiNim) calls the same program (Buildbot did too, until it was removed):
 
     python3 -I tools/fuzz.py --seconds N --corpus DIR --crashes DIR --cache DIR --junit FILE
 
@@ -88,7 +89,8 @@ target:
 | `FuzzRender` | 10 838 716 | 608 |
 | `FuzzSameTalosconfig` | 1 920 649 | 1142 |
 
-The run restored 3295 files, the corpus imported from Buildbot, and saved 5459 files
+The run restored 3295 files, the corpus imported from Buildbot (a copy of that corpus is kept in the
+storage of the owner, `corpus-backup/2026-12-23/fuzzall-talplate.tar`, SHA-256 checked by its session), and saved 5459 files
 (262 117 bytes). **Not run**: a second weekly run, so the growth of the corpus from week
 to week is not seen yet; a run of more than 10800 seconds.
 
