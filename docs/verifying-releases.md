@@ -139,8 +139,25 @@ provenance attestation. Verify one like a binary:
 The package is a different file from the binary, so its SHA-256 differs; the binary inside
 it is the one of the archive: `dpkg-deb -x talplate_<version>_amd64.deb out` then
 `sha256sum out/usr/bin/talplate` gives the line of `talplate-linux-amd64` in `SHA256SUMS`.
-**Not run** on a release of talplate: there is none yet. What was run for the files
-(`packaging/`) is in the changelog.
+The files of release 0.3.4 for linux/amd64 and linux/arm64 are `talplate_0.3.4_<arch>.deb`
+(`amd64`, `arm64`), `talplate-0.3.4-1.<cpu>.rpm` (`x86_64`, `aarch64`) and
+`talplate-0.3.4-<cpu>.AppImage`, each with its `.intoto.jsonl`.
+
+Run on 2026-12-28 on the files of v0.3.4, downloaded from the release: `sha256sum -c
+SHA256SUMS` (OK for all 14 files), `gh attestation verify --signer-workflow ... --bundle`
+(exit code 0 for the 4 binaries and the 6 packages), `cosign verify-blob` of `SHA256SUMS`
+(`Verified OK`). The binary inside the amd64 deb has the SHA-256 of `talplate-linux-amd64`;
+the binaries inside both AppImages (unpacked with `unsquashfs` at the offset after the ELF
+sections, without running the AppImage) are those of `talplate-linux-amd64` and
+`talplate-linux-arm64`. In a Debian container the amd64 deb installed with `apt-get install`,
+`talplate version` printed `talplate v0.3.4 (commit 2260b2a4c41d904ef0cc5e69d542d965c8b430ce)`
+and `apt-get remove` took the file away. In a Fedora container the amd64 rpm was read with
+`rpm -qpl` and `rpm -qpi`, installed with `dnf`, ran the same, and `dnf remove` removed it.
+The unpacked `AppRun` of the amd64 AppImage printed the same version in a container.
+**Not run**: the AppImage files were not started as AppImages (the AppImageLauncher of the
+laptop takes over them, so FUSE and the runtime were not tried); the arm64 deb and rpm were
+not read in an arm64 container, and no arm64 binary was started; the darwin binaries were not
+started.
 
 ## The tag
 
