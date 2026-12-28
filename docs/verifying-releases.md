@@ -163,15 +163,19 @@ started.
 
 Release tags are signed with the maintainer's SSH key, **from the first release made
 after 0.3.0**. The tags up to and including v0.3.0 are not signed, and a tag cannot be
-changed afterwards (the repository's rules forbid it). Put the key in a file of allowed
-signers, then check the tag:
+changed afterwards (the repository's rules forbid it). The keys of the two maintainers are in
+[`docs/allowed_signers`](allowed_signers), one line each (the owner's, and the second maintainer's
+with the principal `*`, which accepts the key for any signer name). Check the tag with it, from a
+checkout of this repository:
 
-    echo '10708003+zystem@users.noreply.github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHPp5WWSw0xFjlzPEtln90NY8dc7MUvkun/14yTINPM/' > allowed_signers
-    git -c gpg.ssh.allowedSignersFile=allowed_signers tag -v vX.Y.Z
+    git -c gpg.ssh.allowedSignersFile=docs/allowed_signers tag -v vX.Y.Z
     Good "git" signature for 10708003+zystem@users.noreply.github.com with ED25519 key SHA256:lW4afK66UsIcTD4xXiwz2vutEsLvEYqYk+pTx+MuPHo
 
-The fingerprint is the one of the key above. The command ends with the tag's own text
-after that line (cut here). The signature was checked on 2026-12-19 on a local test
-tag with this key; **not run** on a published tag, because none is signed yet.
+The fingerprint of the owner's key is the one above; the second maintainer's is
+`SHA256:CJ6sDaGpNVxXxgfEprcfe2dzmDGtEaJmmhc2vsnVSgU`. The command ends with the tag's own text
+after that line (cut here). Run on 2026-12-28 on the published tag v0.3.4 with this file (the
+output above; the owner's key). **Not run**: a tag signed with the second maintainer's key, so
+that line is not checked; check the first tag of hers before it is relied on. Without a
+checkout, put the line of the key you need into a file and pass that file instead.
 GitHub shows "Verified" for a tag only when the key is also added to the maintainer's
 account as a signing key; the check above does not depend on that.

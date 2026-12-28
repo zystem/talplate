@@ -29,9 +29,8 @@ changed in this file when a permission is granted or removed.
 - **Releases** are made by the release workflow from a signed tag created by a
   maintainer ([CONTRIBUTING.md](CONTRIBUTING.md#releases)). The files are signed
   by the workflow itself, with no key of a person. The tag is signed with the SSH
-  key of the maintainer who makes it; the key of the owner is in
-  [docs/verifying-releases.md](docs/verifying-releases.md#the-tag), and the second
-  maintainer adds hers there before she makes a release.
+  key of the maintainer who makes it; the keys of both maintainers are in
+  [docs/allowed_signers](docs/allowed_signers) ([how to check a tag](docs/verifying-releases.md#the-tag)).
 - **Review of changes**: every change to `main` is a pull request that the
   automatic checks must pass. There is one active author, so an approval by a
   second person is **not** required by the rules of the repository; the
@@ -68,8 +67,9 @@ file and in the settings.
 
 ## What is not true yet
 
-- The second maintainer has not made a release, and her signing key is not in
-  [docs/verifying-releases.md](docs/verifying-releases.md) yet: a tag signed by
-  her key would not pass the check there until it is.
+- The second maintainer has not made a release. Her signing key (fingerprint
+  `SHA256:CJ6sDaGpNVxXxgfEprcfe2dzmDGtEaJmmhc2vsnVSgU`) is in
+  [docs/allowed_signers](docs/allowed_signers) since 2026-12-28, but no tag was signed with it, so
+  it is not checked: her first tag is checked with `git tag -v` before it is relied on.
 - Almost all the code is written by one person (the criterion `bus_factor` is
   answered Unmet for this reason).
