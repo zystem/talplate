@@ -154,10 +154,21 @@ sections, without running the AppImage) are those of `talplate-linux-amd64` and
 and `apt-get remove` took the file away. In a Fedora container the amd64 rpm was read with
 `rpm -qpl` and `rpm -qpi`, installed with `dnf`, ran the same, and `dnf remove` removed it.
 The unpacked `AppRun` of the amd64 AppImage printed the same version in a container.
-**Not run**: the AppImage files were not started as AppImages (the AppImageLauncher of the
-laptop takes over them, so FUSE and the runtime were not tried); the arm64 deb and rpm were
-not read in an arm64 container, and no arm64 binary was started; the darwin binaries were not
-started.
+Run on 2026-12-29 on the same files, copied (after `sha256sum -c`, OK for each) to two
+hosts without root-owned changes; the temporary folders were removed. On a Raspberry Pi
+(Debian 13, aarch64, FUSE present): `talplate-linux-arm64 version` printed the version above;
+the arm64 AppImage started as an AppImage and with `--appimage-extract-and-run` printed the
+same version, exit code 0; the arm64 deb was read with `dpkg-deb -I` and `-c` (Architecture:
+arm64, `/usr/bin/talplate` and `LICENSE`), unpacked with `dpkg-deb -x`, and its binary has the
+SHA-256 of `talplate-linux-arm64` and prints the same version. On an AlmaLinux 10.2 host
+(x86_64, no `fusermount`): the amd64 AppImage printed the same version both ways, exit code
+0, but the plain start first wrote `No suitable fusermount binary found on the $PATH` and
+continued without FUSE; the amd64 rpm was read with `rpm -qpi` and `rpm -qpl`, unpacked with
+`rpm2cpio`, and its binary has the SHA-256 of `talplate-linux-amd64` and prints the same version.
+**Not run**: an AppImage of amd64 started through FUSE; the arm64 rpm (no `rpm` on the Pi);
+`apt install` and `dnf install` of the deb and rpm on these hosts (they were unpacked, not
+installed; the installs in containers are above, for amd64 only); the darwin binaries (the
+arm64 one was only identified as a Mach-O file).
 
 ## The tag
 
