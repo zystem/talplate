@@ -32,7 +32,7 @@ skip the target or shorten its time.
 ## In CI
 
 `.github/workflows/fuzz.yml`: on every pull request the shared workflow
-`fuzz-pr-go.yml` of `zystem/ci` (v0.1.3) runs `tools/fuzz.py` for 300 seconds, divided
+`fuzz-pr-go.yml` of `zystem/ci` (v0.1.5) runs `tools/fuzz.py` for 300 seconds, divided
 among the targets. It is a required check of the ruleset for `main`. A crash fails the
 job and the input is uploaded.
 
