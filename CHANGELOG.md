@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- CI: the shared workflows of `zystem/ci` are on v0.1.5 (was v0.1.3). The changes in v0.1.4 and
+  v0.1.5 are in `release-program.yml` and the nim-analyzer step, which this repository does
+  not use; the program is the same.
+
 ## 0.3.4 - 2026-12-28
 
 - **Packages.** The release carries a deb, an rpm and an AppImage of the linux/amd64 and
