@@ -168,10 +168,14 @@ continued without FUSE; the amd64 rpm was read with `rpm -qpi` and `rpm -qpl`, u
 On 2026-12-30, on the same host with `fuse3` installed (`fusermount3`), the amd64 AppImage (SHA-256
 checked) started through FUSE: `talplate version` printed the same version, exit code 0, with no
 fusermount message, and `--appimage-mount` showed the image mounted under `/tmp/.mount_*`.
-**Not run**: the arm64 rpm (no `rpm` on the Pi);
-`apt install` and `dnf install` of the deb and rpm on these hosts (they were unpacked, not
-installed; the installs in containers are above, for amd64 only); the darwin binaries (the
-arm64 one was only identified as a Mach-O file).
+On 2026-12-30 the packages were installed on the same hosts and removed again: on the
+Pi `apt-get install ./talplate_0.3.4_arm64.deb` (`dpkg -s` showed `install ok installed`,
+`talplate version` printed the same version, `LICENSE` was in `/usr/share/doc/talplate/`),
+then `apt-get remove` took `/usr/bin/talplate` away; on the AlmaLinux host `dnf install
+./talplate-0.3.4-1.x86_64.rpm` (`rpm -q` showed the package with the two files, `talplate
+version` printed the same version), then `dnf remove` took it away.
+**Not run**: the arm64 rpm (no `rpm` on the Pi, no arm64 host with one); the darwin binaries
+(the arm64 one was only identified as a Mach-O file).
 
 ## The tag
 
