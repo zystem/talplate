@@ -165,7 +165,10 @@ SHA-256 of `talplate-linux-arm64` and prints the same version. On an AlmaLinux 1
 0, but the plain start first wrote `No suitable fusermount binary found on the $PATH` and
 continued without FUSE; the amd64 rpm was read with `rpm -qpi` and `rpm -qpl`, unpacked with
 `rpm2cpio`, and its binary has the SHA-256 of `talplate-linux-amd64` and prints the same version.
-**Not run**: an AppImage of amd64 started through FUSE; the arm64 rpm (no `rpm` on the Pi);
+On 2026-12-30, on the same host with `fuse3` installed (`fusermount3`), the amd64 AppImage (SHA-256
+checked) started through FUSE: `talplate version` printed the same version, exit code 0, with no
+fusermount message, and `--appimage-mount` showed the image mounted under `/tmp/.mount_*`.
+**Not run**: the arm64 rpm (no `rpm` on the Pi);
 `apt install` and `dnf install` of the deb and rpm on these hosts (they were unpacked, not
 installed; the installs in containers are above, for amd64 only); the darwin binaries (the
 arm64 one was only identified as a Mach-O file).
